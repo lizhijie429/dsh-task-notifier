@@ -16,8 +16,8 @@
         "zh": "DSH 任务通知"
       },
       "description": {
-        "en": "Turns task status into desktop notifications (Windows toasts branded as DSH) and auto-continues after exhausted model-request retries.",
-        "zh": "任务状态转桌面通知（Windows Toast 使用 DSH 图标与名称）；模型请求重试耗尽时自动发送「继续」。"
+        "en": "Turns DSH turn outcomes, pending approvals, questions and plan reviews into desktop notifications (Windows toasts branded as DSH, with reminders and sound), and auto-continues after failed network or model requests.",
+        "zh": "把 DSH 任务结果、待审批、提问与计划审查变成桌面通知（Windows Toast 使用 DSH 图标与名称，含重复提醒与提示音），并在网络或模型请求失败后自动发送「继续」。"
       },
       "icon": "icons/task-notifier.png",
       "author": "lizhijie429",
@@ -29,10 +29,16 @@
         "keywords": [
           "dsh",
           "dsh-plugin",
+          "dsh-bundle",
           "deepseek-harness",
+          "deepseek",
           "notification",
+          "desktop-notifications",
+          "windows-toast",
           "toast",
-          "auto-continue"
+          "auto-continue",
+          "reminders",
+          "approvals"
         ]
       },
       "dist-tags": {
@@ -41,11 +47,11 @@
       "versions": [
         {
           "version": "0.9.0",
-          "publishTimestamp": 1794838706,
+          "publishTimestamp": 1796226057,
           "source": {
             "type": "git",
             "url": "https://github.com/lizhijie429/dsh-task-notifier",
-            "commit": "7c7b06df09996091a5acfa218fe04acbe1741770"
+            "commit": "0e2d926545b178dde0acc30a277dec81800e879e"
           },
           "engines": {
             "dsh": ">=0.2.1-0 <0.3.0"
