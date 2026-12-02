@@ -1,6 +1,15 @@
 ﻿# DSH 任务通知（dsh-task-notifier）
 
+[![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
+[![release](https://img.shields.io/github/package-json/v/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
+[![CI](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg)](https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE)
+
 > [English](README.en.md) | 中文
+
+> ⚠️ **包名**：请认准完整包名 `@lizhijie429/dsh-task-notifier`。npm 上无 scope 的 `dsh-task-notifier` 是他人维护的另一个包（用途相近，并非本插件）。
+
+[项目主页（GitHub Pages）](https://lizhijie429.github.io/dsh-task-notifier/) · [插件市场索引](https://lizhijie429.github.io/dsh-task-notifier/index.json)
 
 ## 插件介绍
 
@@ -253,3 +262,9 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 - **代码更新需重启**：运行中的桌面端不会热重载已加载的 ESM 模块；升级插件后重启一次 DeepSeek Harness。
 - **版本范围**：要求 DSH `>=0.2.1-0 <0.3.0`；DSH 0.3 及以上需要先升级插件版本。
 
+
+## 收录声明
+
+本插件授权第三方 DSH 插件目录收录并展示本仓库信息（下列英文原文为 dsh-plugin.org 扫描器所要求）：
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.

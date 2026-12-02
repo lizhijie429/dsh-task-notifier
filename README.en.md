@@ -1,6 +1,15 @@
 ﻿# DSH Task Notifier (dsh-task-notifier)
 
+[![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
+[![release](https://img.shields.io/github/package-json/v/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
+[![CI](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg)](https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE)
+
 > English | [中文](README.md)
+
+> ⚠️ **Package name**: always use the fully qualified `@lizhijie429/dsh-task-notifier`. The unscoped `dsh-task-notifier` on npm is a different package by another author (similar purpose, not this plugin).
+
+[Landing page (GitHub Pages)](https://lizhijie429.github.io/dsh-task-notifier/) · [Plugin market index](https://lizhijie429.github.io/dsh-task-notifier/index.json)
 
 ## Introduction
 
@@ -253,3 +262,9 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 - **Restart for code changes**: the running desktop app does not hot-reload loaded ESM modules; restart DeepSeek Harness after upgrading.
 - **Version range**: requires DSH `>=0.2.1-0 <0.3.0`; DSH 0.3+ needs a plugin release first.
 
+
+## Listing authorization
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+
+The same authorization applies to any other community plugin directory that indexes this repository.

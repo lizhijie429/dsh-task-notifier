@@ -62,8 +62,8 @@ const index = {
         zh: 'DSH 任务通知',
       },
       description: {
-        en: 'Turns task status into desktop notifications (Windows toasts branded as DSH) and auto-continues after exhausted model-request retries.',
-        zh: '任务状态转桌面通知（Windows Toast 使用 DSH 图标与名称）；模型请求重试耗尽时自动发送「继续」。',
+        en: 'Turns DSH turn outcomes, pending approvals, questions and plan reviews into desktop notifications (Windows toasts branded as DSH, with reminders and sound), and auto-continues after failed network or model requests.',
+        zh: '把 DSH 任务结果、待审批、提问与计划审查变成桌面通知（Windows Toast 使用 DSH 图标与名称，含重复提醒与提示音），并在网络或模型请求失败后自动发送「继续」。',
       },
       icon: 'icons/task-notifier.png',
       author: 'lizhijie429',

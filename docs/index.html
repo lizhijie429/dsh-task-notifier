@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@lizhijie429/dsh-task-notifier — DSH 任务通知 / DSH Task Notifier</title>
+<meta name="description" content="DeepSeek Harness (DSH) Host plugin: task status notifications, approval/question reminders and auto-continue. Windows toast branded as DSH, minimal child-process environment, zero runtime dependencies, MIT.">
+<link rel="canonical" href="https://lizhijie429.github.io/dsh-task-notifier/">
+<meta name="theme-color" content="#2563eb">
+<meta property="og:type" content="website">
+<meta property="og:title" content="@lizhijie429/dsh-task-notifier — DSH Task Notifier">
+<meta property="og:description" content="任务完成/失败/审批/提问 → 系统通知，网络失败自动「继续」。Windows Toast 使用 DSH 图标与自有 AUMID；最小子进程环境；零运行时依赖；MIT。">
+<meta property="og:url" content="https://lizhijie429.github.io/dsh-task-notifier/">
+<!-- 待 press-kit 提供 assets/social-preview.png 后再启用：
+     <meta property="og:image" content="https://lizhijie429.github.io/dsh-task-notifier/assets/social-preview.png"> -->
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="icons/task-notifier.png">
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --ink:#131a26; --muted:#5a6577; --line:#e3e7ef;
+  --accent:#2563eb; --accent-2:#0ea5e9; --accent-ink:#ffffff; --code-bg:#0f172a; --code-ink:#e6edf7;
+  --ok:#12805c; --warn:#9a3412; --radius:16px; --max:1080px;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1017; --panel:#121926; --ink:#e8eef8; --muted:#9aa7bd; --line:#233046;
+         --accent:#60a5fa; --accent-2:#22d3ee; --accent-ink:#08131f; --code-bg:#060b13; --code-ink:#dbe7f7;
+         --ok:#4ade80; --warn:#fdba74;
+         --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35); }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px; line-height:1.65; overflow-wrap:break-word;
+}
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
+.wrap{max-width:var(--max); margin:0 auto; padding:0 20px}
+.skip{position:absolute; left:-9999px}
+.skip:focus{left:12px; top:12px; z-index:20; background:var(--panel); padding:8px 12px; border-radius:8px; border:1px solid var(--line)}
+
+/* language switching: markup defaults to zh, no JS required */
+html[data-lang="zh"] .i18n-en{display:none !important}
+html[data-lang="en"] .i18n-zh{display:none !important}
+
+header.site{position:sticky; top:0; z-index:10; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line)}
+header.site .bar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:10px 0}
+.brand{display:flex; align-items:center; gap:10px; font-weight:700; color:var(--ink)}
+.brand img{width:26px; height:26px; border-radius:7px; display:block}
+.brand span{font-size:15px}
+nav.links{display:flex; gap:14px; flex-wrap:wrap; margin-left:auto; font-size:14px}
+nav.links a{color:var(--muted)}
+nav.links a:hover{color:var(--accent)}
+.lang{display:flex; gap:4px; padding:3px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+.lang button{border:0; background:transparent; color:var(--muted); font:inherit; font-size:13px; padding:4px 12px; border-radius:999px; cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+
+.hero{padding:56px 0 40px; background:
+  radial-gradient(1200px 480px at 15% -10%, color-mix(in srgb,var(--accent) 16%,transparent), transparent 65%),
+  radial-gradient(900px 420px at 95% 0%, color-mix(in srgb,var(--accent-2) 14%,transparent), transparent 60%);}
+.hero .pkg{display:inline-flex; align-items:center; gap:8px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:13px; color:var(--muted); border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:4px 12px}
+.hero h1{margin:16px 0 10px; font-size:clamp(28px,5vw,44px); line-height:1.2; letter-spacing:-.02em}
+.hero h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hero p.lead{margin:0 0 22px; max-width:62ch; font-size:clamp(16px,2.2vw,19px); color:var(--muted)}
+.badges{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 22px}
+.badges img{height:20px; display:block}
+.install{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 18px}
+.cmd{display:flex; align-items:center; gap:10px; max-width:100%; background:var(--code-bg); color:var(--code-ink);
+  border-radius:12px; padding:10px 10px 10px 14px; box-shadow:var(--shadow)}
+.cmd code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; font-size:13.5px;
+  white-space:nowrap; overflow-x:auto; max-width:min(60vw,560px); display:block}
+.copy{border:1px solid color-mix(in srgb,var(--code-ink) 30%,transparent); background:color-mix(in srgb,var(--code-ink) 12%,transparent);
+  color:var(--code-ink); font:inherit; font-size:12.5px; padding:5px 10px; border-radius:8px; cursor:pointer; white-space:nowrap}
+.copy:hover{background:color-mix(in srgb,var(--code-ink) 22%,transparent)}
+.copy .lbl-done{display:none}
+.copy[data-copied="1"] .lbl-idle{display:none}
+.copy[data-copied="1"] .lbl-done{display:inline}
+.copy[data-copied="1"]{border-color:var(--ok); color:var(--ok)}
+.facts{display:flex; gap:8px; flex-wrap:wrap; margin:0; padding:0; list-style:none}
+.facts li{font-size:13px; color:var(--muted); border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:4px 12px}
+
+section{padding:52px 0; border-top:1px solid var(--line)}
+section h2{margin:0 0 8px; font-size:clamp(22px,3.2vw,30px); letter-spacing:-.01em}
+section .sub{margin:0 0 28px; color:var(--muted); max-width:70ch}
+.grid{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px 18px 16px; box-shadow:var(--shadow)}
+.card h3{margin:0 0 6px; font-size:17px; display:flex; align-items:center; gap:9px}
+.card h3 .ico{width:26px; height:26px; flex:0 0 26px; display:inline-grid; place-items:center; border-radius:8px;
+  background:color-mix(in srgb,var(--accent) 14%,transparent); font-size:14px}
+.card p{margin:0; color:var(--muted); font-size:14.5px}
+.card ul{margin:8px 0 0; padding-left:18px; color:var(--muted); font-size:14.5px}
+.card ul li{margin:2px 0}
+.scenario{border-left:4px solid var(--accent)}
+.scenario h3 .ico{background:color-mix(in srgb,var(--accent-2) 18%,transparent)}
+.tight li{margin:4px 0}
+.notice{display:flex; gap:12px; align-items:flex-start; background:color-mix(in srgb,var(--warn) 10%,var(--panel));
+  border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line)); border-radius:var(--radius); padding:14px 16px; margin:0 0 24px}
+.notice strong{color:var(--warn)}
+.notice p{margin:0; font-size:14.5px; color:var(--ink)}
+.notice code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; background:color-mix(in srgb,var(--ink) 8%,transparent); padding:1px 5px; border-radius:5px}
+
+pre{margin:10px 0 0; background:var(--code-bg); color:var(--code-ink); border-radius:12px; padding:14px 16px; overflow-x:auto;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; font-size:13px; line-height:1.55}
+pre code{white-space:pre}
+.step{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); margin:0 0 16px}
+.step h3{margin:0 0 4px; font-size:17px}
+.step p{margin:0; color:var(--muted); font-size:14.5px}
+.step .tag{display:inline-block; font-size:12px; color:var(--accent); border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));
+  border-radius:999px; padding:1px 9px; margin-left:8px; vertical-align:2px}
+
+table{width:100%; border-collapse:collapse; font-size:14.5px; background:var(--panel); border:1px solid var(--line);
+  border-radius:var(--radius); overflow:hidden}
+caption{caption-side:top; text-align:left; color:var(--muted); font-size:13.5px; padding:0 0 8px}
+th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+th{background:color-mix(in srgb,var(--accent) 6%,var(--panel)); font-weight:600}
+tr:last-child td{border-bottom:0}
+td code,th code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px}
+.tablewrap{overflow-x:auto}
+.shot{margin:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px; box-shadow:var(--shadow)}
+.shot svg{width:100%; height:auto; display:block; border-radius:10px}
+.shot figcaption{margin:10px 2px 2px; color:var(--muted); font-size:13.5px}
+.limits{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+.limits li{background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:12px; padding:12px 14px; font-size:14.5px}
+.limits strong{display:block; margin-bottom:2px}
+footer.site{border-top:1px solid var(--line); padding:30px 0 40px; color:var(--muted); font-size:14px}
+footer.site .row{display:flex; gap:18px; flex-wrap:wrap; align-items:center}
+footer.site a{color:var(--muted)}
+footer.site a:hover{color:var(--accent)}
+footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
+@media (max-width:640px){
+  .hero{padding:36px 0 30px}
+  section{padding:38px 0}
+  nav.links{display:none}
+  .cmd code{max-width:56vw}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span class="i18n-zh">跳到正文</span><span class="i18n-en">Skip to content</span></a>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#top">
+      <img src="icons/task-notifier.png" alt="" width="26" height="26">
+      <span>DSH Task Notifier</span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#features"><span class="i18n-zh">核心能力</span><span class="i18n-en">Capabilities</span></a>
+      <a href="#scenarios"><span class="i18n-zh">通知场景</span><span class="i18n-en">Scenarios</span></a>
+      <a href="#privacy"><span class="i18n-zh">配置与隐私</span><span class="i18n-en">Config &amp; privacy</span></a>
+      <a href="#install"><span class="i18n-zh">安装方式</span><span class="i18n-en">Install</span></a>
+      <a href="#limits"><span class="i18n-zh">已知限制</span><span class="i18n-en">Limitations</span></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier" rel="noopener">GitHub</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-setlang="zh" aria-pressed="true" lang="zh-CN">中文</button>
+      <button type="button" data-setlang="en" aria-pressed="false" lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero" id="top">
+  <div class="wrap">
+    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.9.0 <span aria-hidden="true">·</span> MIT</p>
+    <h1>
+      <span class="i18n-zh">任务跑完、需要你点一下 —— <span class="grad">系统通知叫你</span></span>
+      <span class="i18n-en">Know the moment your task needs you — <span class="grad">native notifications</span></span>
+    </h1>
+    <p class="lead">
+      <span class="i18n-zh">DeepSeek Harness（DSH）Host 插件：订阅会话事件，在任务完成 / 失败 / 取消 / 阻塞 / 输出上限时发系统通知；审批与提问待处理时按 1 分钟重复提醒（最多 5 次）并带提示音；网络或模型请求失败后自动发送「继续」。长任务从此不必盯着屏幕。</span>
+      <span class="i18n-en">A DeepSeek Harness (DSH) Host plugin: it subscribes to session events and sends OS notifications when a task completes, fails, is cancelled, blocks or hits the output limit; repeats a reminder every minute (up to 5 times, with sound) while an approval or question waits; and submits “继续” automatically after a network/model-request failure. Long tasks no longer need your eyes on the screen.</span>
+    </p>
+    <div class="badges">
+      <a href="https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier" rel="noopener"><img src="https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg" alt="npm version" height="20"></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/releases" rel="noopener"><img src="https://img.shields.io/github/package-json/v/lizhijie429/dsh-task-notifier?label=release&amp;logo=github" alt="release version" height="20"></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml" rel="noopener"><img src="https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" height="20"></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE" rel="noopener"><img src="https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg" alt="license: MIT" height="20"></a>
+    </div>
+    <div class="install">
+      <div class="cmd">
+        <code id="cmd-hero">dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"</code>
+        <button class="copy" type="button" data-copy="#cmd-hero" aria-label="复制安装命令 / Copy install command">
+          <span class="lbl-idle"><span class="i18n-zh">复制</span><span class="i18n-en">Copy</span></span>
+          <span class="lbl-done"><span class="i18n-zh">已复制</span><span class="i18n-en">Copied</span></span>
+        </button>
+      </div>
+    </div>
+    <ul class="facts">
+      <li><span class="i18n-zh">152 个单元测试</span><span class="i18n-en">152 unit tests</span></li>
+      <li><span class="i18n-zh">三平台 CI</span><span class="i18n-en">3-platform CI</span></li>
+      <li><span class="i18n-zh">零运行时依赖</span><span class="i18n-en">Zero runtime deps</span></li>
+      <li><span class="i18n-zh">Windows / macOS / Linux / 纯日志</span><span class="i18n-en">Windows / macOS / Linux / log-only</span></li>
+      <li><span class="i18n-zh">打包 29 文件 ≈216 KB</span><span class="i18n-en">29 files ≈216 KB packed</span></li>
+    </ul>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <h2><span class="i18n-zh">核心能力</span><span class="i18n-en">Core capabilities</span></h2>
+    <p class="sub">
+      <span class="i18n-zh">全部能力只读取 DSH 已有的持久化会话事件，不追加自定义事件、不改写会话日志。</span>
+      <span class="i18n-en">Everything is driven by DSH’s existing durable session events: no custom events are appended and the session log is never rewritten.</span>
+    </p>
+    <div class="grid">
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🔔</span><span class="i18n-zh">任务状态通知</span><span class="i18n-en">Task status notifications</span></h3>
+        <p><span class="i18n-zh">完成、失败、取消、阻塞、输出上限、意外中断，各自有对应文案与图标。</span><span class="i18n-en">Completed, failed, cancelled, blocked, output limit and interruption each get their own copy and icon.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">⏰</span><span class="i18n-zh">待处理就重复提醒</span><span class="i18n-en">Repeats while it waits</span></h3>
+        <p><span class="i18n-zh">审批 / 提问未被处理时，默认每 1 分钟提醒一次、最多 5 次，并带提示音；处理完成后立即停止。</span><span class="i18n-en">An unanswered approval/question reminds you every minute (default, at most 5 times) with an alert sound, and stops the moment it is handled.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">▶️</span><span class="i18n-zh">失败后自动继续</span><span class="i18n-en">Auto-continue after failure</span></h3>
+        <p><span class="i18n-zh">网络 / 模型请求失败中断任务后，在 Agent 空闲边自动发送「继续」；预算、冷却、provider 重试延迟均可配置。</span><span class="i18n-en">After a network/model-request failure interrupts a task, it submits “继续” on the agent idle edge; budget, cooldown and provider retry delay are configurable.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🪟</span><span class="i18n-zh">Windows Toast 属 DSH</span><span class="i18n-en">Windows toasts branded as DSH</span></h3>
+        <p><span class="i18n-zh">挂载时注册自有 AUMID（<code>DSH.TaskNotifier</code>），Toast 顶部显示 DSH 图标与名称；点击执行 <code>dsh://open</code> 聚焦 DSH。</span><span class="i18n-en">Registers its own AUMID (<code>DSH.TaskNotifier</code>) at mount time, so the toast header shows the DSH icon and name; clicking runs <code>dsh://open</code> to focus DSH.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🔒</span><span class="i18n-zh">隐私模式</span><span class="i18n-en">Privacy mode</span></h3>
+        <p><span class="i18n-zh"><code>privacyMode</code> 打开后，锁屏 / 通知中心不再显示审批原因、提问内容与失败详情。</span><span class="i18n-en">With <code>privacyMode</code> on, lock screen and notification centre no longer show approval reasons, question text or failure details.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🛡️</span><span class="i18n-zh">最小子进程环境</span><span class="i18n-en">Minimal child-process environment</span></h3>
+        <p><span class="i18n-zh">通知子进程（PowerShell / osascript / notify-send 等）只继承桌面与区域设置白名单变量，<strong>不含任何凭据类变量</strong>。</span><span class="i18n-en">Notification helpers (PowerShell / osascript / notify-send …) inherit only a desktop/locale whitelist of variables — <strong>never credential-bearing ones</strong>.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">⚙️</span><span class="i18n-zh">图形化设置页</span><span class="i18n-en">Graphical settings page</span></h3>
+        <p><span class="i18n-zh">在 <strong>DSH 设置 → 任务通知</strong>（或插件行的「配置」按钮）里改配置，写入 <code>state/user-settings.json</code> 并实时生效；通道 / 图标 / 日志路径等挂载期选项需重载插件。</span><span class="i18n-en">Edit options in <strong>DSH Settings → Task Notifier</strong> (or the plugin row’s Configure button). Changes go to <code>state/user-settings.json</code> and apply live; mount-scoped options (channel, icon, log path) need a plugin reload.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🧩</span><span class="i18n-zh">零依赖、多平台、MIT</span><span class="i18n-en">Zero deps, multi-platform, MIT</span></h3>
+        <p><span class="i18n-zh">只用 Node 内置模块，无运行时依赖；Windows / macOS / Linux / 纯日志通道自动探测并回退，许可为 MIT。</span><span class="i18n-en">Node built-ins only, no runtime dependencies; Windows / macOS / Linux / log-only channels are probed with automatic fallback. Licensed MIT.</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="scenarios">
+  <div class="wrap">
+    <h2><span class="i18n-zh">通知场景</span><span class="i18n-en">Notification scenarios</span></h2>
+    <p class="sub">
+      <span class="i18n-zh">四类最常打断你的时刻，分别由下面的会话事件驱动。</span>
+      <span class="i18n-en">The four moments that usually interrupt you, driven by the session events listed below.</span>
+    </p>
+    <div class="grid">
+      <article class="card scenario">
+        <h3><span class="ico" aria-hidden="true">✅</span><span class="i18n-zh">任务结束</span><span class="i18n-en">Task finished</span></h3>
+        <ul class="tight">
+          <li><span class="i18n-zh"><code>turn/end</code>：completed / error / aborted / blocked / max-tokens / interrupted</span><span class="i18n-en"><code>turn/end</code>: completed / error / aborted / blocked / max-tokens / interrupted</span></li>
+          <li><span class="i18n-zh">标题可附加 ≤12 字符短会话标签，多窗口并行时能分辨是哪个任务</span><span class="i18n-en">Titles can carry a ≤12-character session label so parallel tasks stay distinguishable</span></li>
+          <li><span class="i18n-zh">子代理默认静默，可用 <code>notifySubagents</code> 打开</span><span class="i18n-en">Sub-agents are silent by default; enable with <code>notifySubagents</code></span></li>
+        </ul>
+      </article>
+      <article class="card scenario">
+        <h3><span class="ico" aria-hidden="true">🖐️</span><span class="i18n-zh">审批等待</span><span class="i18n-en">Approval waiting</span></h3>
+        <ul class="tight">
+          <li><span class="i18n-zh"><code>approval/*</code>：DSH 审批面板等待授权</span><span class="i18n-en"><code>approval/*</code>: a DSH approval panel is waiting for authorization</span></li>
+          <li><span class="i18n-zh">宽限期后发首次通知（默认 1 秒，用于过滤自动决策）</span><span class="i18n-en">First notification after a grace period (1 s by default, to filter auto-decisions)</span></li>
+          <li><span class="i18n-zh">未处理则每 1 分钟重复、最多 5 次，并带提示音</span><span class="i18n-en">If unanswered: repeat every minute, at most 5 times, with an alert sound</span></li>
+        </ul>
+      </article>
+      <article class="card scenario">
+        <h3><span class="ico" aria-hidden="true">❓</span><span class="i18n-zh">提问与计划审批</span><span class="i18n-en">Questions and plan review</span></h3>
+        <ul class="tight">
+          <li><span class="i18n-zh"><code>ask_user_question</code> 提问待回答</span><span class="i18n-en"><code>ask_user_question</code> is waiting for an answer</span></li>
+          <li><span class="i18n-zh">计划模式 <code>exit_plan_mode</code> 待审批</span><span class="i18n-en">Plan mode <code>exit_plan_mode</code> is waiting for review</span></li>
+          <li><span class="i18n-zh">与审批同样重复提醒，处理后立即停止</span><span class="i18n-en">Same repeat-and-sound behaviour as approvals, stopped as soon as handled</span></li>
+        </ul>
+      </article>
+      <article class="card scenario">
+        <h3><span class="ico" aria-hidden="true">🔁</span><span class="i18n-zh">自动继续</span><span class="i18n-en">Auto-continue</span></h3>
+        <ul class="tight">
+          <li><span class="i18n-zh">默认识别网络 / 模型请求类失败码（<code>retryableCodes</code> 可配）</span><span class="i18n-en">Recognizes network/model-request failure codes by default (<code>retryableCodes</code> is configurable)</span></li>
+          <li><span class="i18n-zh">预算 <code>maxAttempts</code>（默认 3）、冷却 <code>cooldownMs</code>（默认 5 秒）</span><span class="i18n-en">Budget <code>maxAttempts</code> (3) and cooldown <code>cooldownMs</code> (5 s)</span></li>
+          <li><span class="i18n-zh">你在会话里已有输入时跳过，不抢你的话</span><span class="i18n-en">Skipped when user input is already queued, so it never talks over you</span></li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <h2><span class="i18n-zh">配置与隐私</span><span class="i18n-en">Configuration and privacy</span></h2>
+    <p class="sub">
+      <span class="i18n-zh">通知内容越具体越好用，但锁屏和通知中心也是公共场合。下面三条边界是有意设计的。</span>
+      <span class="i18n-en">Detailed notifications are more useful — but lock screens and notification centres are public. These three boundaries are deliberate.</span>
+    </p>
+    <div class="grid">
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🧱</span><span class="i18n-zh">最小子进程环境白名单</span><span class="i18n-en">Minimal child-process env whitelist</span></h3>
+        <p><span class="i18n-zh">Windows 仅 <code>SystemRoot</code>/<code>TEMP</code>/<code>USERPROFILE</code>/<code>APPDATA</code>/<code>PATH</code> 等；macOS/Linux 仅 <code>HOME</code>/<code>PATH</code>/<code>DISPLAY</code>/<code>DBUS_SESSION_BUS_ADDRESS</code>/<code>XDG_*</code> 等。任何 API key、token、代理密码都不会传下去。</span><span class="i18n-en">Windows: only <code>SystemRoot</code>/<code>TEMP</code>/<code>USERPROFILE</code>/<code>APPDATA</code>/<code>PATH</code> and similar; macOS/Linux: only <code>HOME</code>/<code>PATH</code>/<code>DISPLAY</code>/<code>DBUS_SESSION_BUS_ADDRESS</code>/<code>XDG_*</code> and similar. No API key, token or proxy password is ever passed down.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">🙈</span><span class="i18n-zh">隐私模式（<code>privacyMode</code>）</span><span class="i18n-en">Privacy mode (<code>privacyMode</code>)</span></h3>
+        <p><span class="i18n-zh">打开后 OS 通知只提示「详情请在 DSH 中查看」，隐藏审批原因、提问内容、失败详情；也建议保持 <code>includePreview: false</code>，不要把模型输出带上锁屏。</span><span class="i18n-en">When on, OS notifications only say “details in DSH” and hide approval reasons, question text and failure details. Keep <code>includePreview: false</code> as well so model output never reaches the lock screen.</span></p>
+      </article>
+      <article class="card">
+        <h3><span class="ico" aria-hidden="true">📝</span><span class="i18n-zh">调试日志需脱敏</span><span class="i18n-en">Debug logs need sanitizing</span></h3>
+        <p><span class="i18n-zh">为排障，JSONL 日志（默认 <code>state/task-notifier.log</code>，256 KB 轮转，POSIX <code>0600</code>）<strong>保留完整通知标题与正文</strong>；分享日志前请自行脱敏。</span><span class="i18n-en">For troubleshooting, the JSONL log (<code>state/task-notifier.log</code> by default, 256 KB rotation, POSIX <code>0600</code>) <strong>keeps full notification titles and bodies</strong>; sanitize before sharing it.</span></p>
+      </article>
+    </div>
+
+    <h3 style="margin:30px 0 10px; font-size:17px"><span class="i18n-zh">常用配置项</span><span class="i18n-en">Common options</span></h3>
+    <div class="tablewrap">
+      <table>
+        <caption><span class="i18n-zh">完整字段见仓库 README 的「配置参考」；非法值逐项回退默认并写入 <code>config.warning</code>。</span><span class="i18n-en">The full list lives in the repository README; invalid values fall back per field and are reported as <code>config.warning</code>.</span></caption>
+        <thead>
+          <tr>
+            <th><span class="i18n-zh">字段</span><span class="i18n-en">Option</span></th>
+            <th><span class="i18n-zh">默认</span><span class="i18n-en">Default</span></th>
+            <th><span class="i18n-zh">说明</span><span class="i18n-en">Meaning</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>reminderMs</code></td><td><code>60000</code></td><td><span class="i18n-zh">未处理审批/提问的重复提醒间隔（0 关闭）</span><span class="i18n-en">Repeat interval for unanswered approvals/questions (0 disables)</span></td></tr>
+          <tr><td><code>reminderMax</code></td><td><code>5</code></td><td><span class="i18n-zh">每个待处理项最多提醒次数（0–10）</span><span class="i18n-en">Maximum reminders per pending item (0–10)</span></td></tr>
+          <tr><td><code>channel</code></td><td><code>auto</code></td><td><span class="i18n-zh">auto / windows / macos / linux / log / none，不可用时自动回退</span><span class="i18n-en">auto / windows / macos / linux / log / none, with automatic fallback</span></td></tr>
+          <tr><td><code>privacyMode</code></td><td><code>false</code></td><td><span class="i18n-zh">OS 通知隐藏敏感详情；日志仍完整</span><span class="i18n-en">Hide sensitive details in OS notifications; logs stay complete</span></td></tr>
+          <tr><td><code>locale</code></td><td><code>zh</code></td><td><span class="i18n-zh">zh / en / auto（读取 Host 环境变量）</span><span class="i18n-en">zh / en / auto (reads Host environment variables)</span></td></tr>
+          <tr><td><code>autoContinue.maxAttempts</code></td><td><code>3</code></td><td><span class="i18n-zh">每个任务最多自动继续次数（硬上限 50）</span><span class="i18n-en">Maximum auto-continues per task (hard cap 50)</span></td></tr>
+          <tr><td><code>autoContinue.cooldownMs</code></td><td><code>5000</code></td><td><span class="i18n-zh">两次自动继续的最小间隔</span><span class="i18n-en">Minimum gap between two auto-continues</span></td></tr>
+          <tr><td><code>clickUrl</code></td><td><code>dsh://open</code></td><td><span class="i18n-zh">Windows Toast 点击目标（仅 dsh:/http:/https:，false 关闭）</span><span class="i18n-en">Windows toast click target (dsh:/http:/https: only, false disables)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:30px 0 10px; font-size:17px"><span class="i18n-zh">设置页</span><span class="i18n-en">Settings page</span></h3>
+    <figure class="shot">
+      <svg viewBox="0 0 960 480" role="img" aria-label="占位示意图：DSH 设置 → 任务通知 配置页 / placeholder illustration of the DSH Task Notifier settings page">
+        <defs>
+          <linearGradient id="ph" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2563eb" stop-opacity="0.14"/>
+            <stop offset="1" stop-color="#0ea5e9" stop-opacity="0.10"/>
+          </linearGradient>
+        </defs>
+        <rect width="960" height="480" fill="url(#ph)"/>
+        <rect x="28" y="26" width="904" height="60" rx="12" fill="#ffffff" opacity="0.75"/>
+        <circle cx="58" cy="56" r="12" fill="#2563eb" opacity="0.55"/>
+        <rect x="82" y="44" width="210" height="10" rx="5" fill="#2563eb" opacity="0.45"/>
+        <rect x="82" y="62" width="130" height="8" rx="4" fill="#2563eb" opacity="0.25"/>
+        <g opacity="0.65">
+          <rect x="28" y="104" width="286" height="350" rx="12" fill="#ffffff"/>
+          <rect x="48" y="128" width="180" height="10" rx="5" fill="#64748b" opacity="0.5"/>
+          <rect x="48" y="156" width="246" height="26" rx="8" fill="#2563eb" opacity="0.18"/>
+          <rect x="48" y="196" width="204" height="10" rx="5" fill="#64748b" opacity="0.35"/>
+          <rect x="48" y="224" width="228" height="10" rx="5" fill="#64748b" opacity="0.35"/>
+          <rect x="48" y="252" width="196" height="10" rx="5" fill="#64748b" opacity="0.35"/>
+        </g>
+        <g opacity="0.65">
+          <rect x="336" y="104" width="596" height="350" rx="12" fill="#ffffff"/>
+          <rect x="362" y="132" width="240" height="12" rx="6" fill="#0f172a" opacity="0.45"/>
+          <rect x="362" y="166" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
+          <rect x="362" y="214" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
+          <rect x="362" y="262" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
+          <rect x="362" y="310" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
+          <circle cx="880" cy="183" r="10" fill="#12805c" opacity="0.7"/>
+          <circle cx="880" cy="231" r="10" fill="#12805c" opacity="0.7"/>
+          <circle cx="880" cy="279" r="10" fill="#94a3b8" opacity="0.7"/>
+          <circle cx="880" cy="327" r="10" fill="#12805c" opacity="0.7"/>
+        </g>
+      </svg>
+      <figcaption>
+        <span class="i18n-zh">示意图（占位）：DSH 设置 → 任务通知。真实截图待 press-kit 提供，文件名假设为 <code>assets/settings-page.png</code>。</span>
+        <span class="i18n-en">Placeholder illustration: DSH Settings → Task Notifier. The real screenshot is pending from press-kit; assumed filename <code>assets/settings-page.png</code>.</span>
+      </figcaption>
+      <!-- 待 press-kit 交付后替换上面的 <svg>：
+           <img src="assets/settings-page.png" width="1200" height="750" alt="DSH 设置 → 任务通知 配置页 / DSH Task Notifier settings page">
+           同时启用 <head> 中的 og:image（assets/social-preview.png）。 -->
+    </figure>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2><span class="i18n-zh">安装方式</span><span class="i18n-en">Installation</span></h2>
+    <p class="sub">
+      <span class="i18n-zh">请始终使用完整包名 <strong>@lizhijie429/dsh-task-notifier</strong>。</span>
+      <span class="i18n-en">Always use the fully qualified name <strong>@lizhijie429/dsh-task-notifier</strong>.</span>
+    </p>
+
+    <div class="notice" role="note">
+      <span aria-hidden="true" style="font-size:20px">⚠️</span>
+      <p>
+        <strong><span class="i18n-zh">包名极易混淆</span><span class="i18n-en">Easy to confuse</span></strong><br>
+        <span class="i18n-zh">npm 上无 scope 的 <code>dsh-task-notifier</code> 是他人维护的另一个包（用途相近，并非本插件）。本插件只以 <code>@lizhijie429/dsh-task-notifier</code> 发布。</span>
+        <span class="i18n-en">The unscoped <code>dsh-task-notifier</code> on npm is a different package by another author (similar purpose, not this plugin). This plugin ships only as <code>@lizhijie429/dsh-task-notifier</code>.</span>
+      </p>
+    </div>
+
+    <div class="step">
+      <h3><span class="i18n-zh">方式一：绝对路径挂载到 desktop profile</span><span class="i18n-en">Option 1: mount by absolute path in the desktop profile</span><span class="tag"><span class="i18n-zh">推荐</span><span class="i18n-en">recommended</span></span></h3>
+      <p><span class="i18n-zh"><code>desktop</code> profile 由 Electron 桌面端占用，CLI 会拒绝它。直接编辑 <code>$env:USERPROFILE\.dsh\profiles\desktop\cordis.patch.yml</code>，把 <code>&lt;插件目录&gt;</code> 换成实际绝对路径（也支持 <code>file://</code> URL）。</span><span class="i18n-en">The <code>desktop</code> profile is owned by the Electron app and rejected by the CLI. Edit <code>$env:USERPROFILE\.dsh\profiles\desktop\cordis.patch.yml</code> and replace <code>&lt;plugin dir&gt;</code> with the real absolute path (a <code>file://</code> URL also works).</span></p>
+      <pre><code>- insert:
+    - id: task-notifier
+      name: '&lt;插件目录&gt;\index.mjs'
+      config:
+        channel: auto
+        locale: zh
+        reminderMs: 60000
+        reminderMax: 5
+        autoContinue:
+          enabled: true
+          message: 继续</code></pre>
+    </div>
+
+    <div class="step">
+      <h3><span class="i18n-zh">方式二：作为插件包安装（web / headless / 自建）</span><span class="i18n-en">Option 2: install as a plugin package (web / headless / self-hosted)</span></h3>
+      <p><span class="i18n-zh">已发布到 npm；也可直接从 GitHub 仓库或本地目录安装，均无构建步骤。</span><span class="i18n-en">Published on npm; you can also install straight from the GitHub repository or a local directory — no build step.</span></p>
+      <pre><code id="cmd-npm"># 已发布到 npm / from npm
+dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
+
+# 直接安装 GitHub 仓库 / from the GitHub repository
+dsh plugin --profile web add "github:lizhijie429/dsh-task-notifier"
+
+# 从本地目录安装 / from a local directory
+dsh plugin --profile web add "file:$env:USERPROFILE\.dsh\plugins\dsh-task-notifier"</code></pre>
+      <p style="margin-top:10px">
+        <button class="copy" type="button" data-copy="#cmd-npm" aria-label="复制安装命令 / Copy install commands" style="border-color:var(--line); background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--accent)">
+          <span class="lbl-idle"><span class="i18n-zh">复制命令</span><span class="i18n-en">Copy commands</span></span>
+          <span class="lbl-done"><span class="i18n-zh">已复制</span><span class="i18n-en">Copied</span></span>
+        </button>
+      </p>
+    </div>
+
+    <div class="step">
+      <h3><span class="i18n-zh">方式三：通过插件市场索引订阅</span><span class="i18n-en">Option 3: subscribe through the plugin market index</span></h3>
+      <p><span class="i18n-zh">本仓库的 GitHub Pages 同时提供插件市场索引 JSON。把下面的索引地址加入你的 DSH 插件市场索引，即可看到并安装 <code>@lizhijie429/dsh-task-notifier</code>。</span><span class="i18n-en">This repository’s GitHub Pages also serves a plugin market index JSON. Add the index URL below to your DSH plugin market index to find and install <code>@lizhijie429/dsh-task-notifier</code>.</span></p>
+      <div class="cmd" style="margin-top:10px">
+        <code id="cmd-index">https://lizhijie429.github.io/dsh-task-notifier/index.json</code>
+        <button class="copy" type="button" data-copy="#cmd-index" aria-label="复制索引地址 / Copy index URL">
+          <span class="lbl-idle"><span class="i18n-zh">复制</span><span class="i18n-en">Copy</span></span>
+          <span class="lbl-done"><span class="i18n-zh">已复制</span><span class="i18n-en">Copied</span></span>
+        </button>
+      </div>
+      <p style="margin-top:10px"><a href="https://lizhijie429.github.io/dsh-task-notifier/index.json" rel="noopener"><span class="i18n-zh">查看索引 JSON</span><span class="i18n-en">View the index JSON</span></a></p>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2><span class="i18n-zh">已知限制</span><span class="i18n-en">Known limitations</span></h2>
+    <p class="sub">
+      <span class="i18n-zh">这一节和上面一样重要：请先确认边界，再决定是否适合你的环境。</span>
+      <span class="i18n-en">This section matters as much as the rest: check the boundaries before adopting it.</span>
+    </p>
+    <ul class="limits">
+      <li>
+        <strong><span class="i18n-zh">点击动作仅 Windows 生效</span><span class="i18n-en">Click actions are Windows-only</span></strong>
+        <span class="i18n-zh">通知不含批准 / 拒绝 / 回答按钮；Windows Toast 点击只执行 <code>dsh://open</code> 聚焦 DSH，不能定位到具体会话；macOS/Linux 的点击行为由系统决定。</span>
+        <span class="i18n-en">Notifications carry no approve/deny/answer buttons; a Windows toast click only runs <code>dsh://open</code> to focus DSH and cannot target a specific session. On macOS/Linux, click behaviour is up to the system.</span>
+      </li>
+      <li>
+        <strong><span class="i18n-zh">调试日志保留完整正文，需脱敏</span><span class="i18n-en">Debug log keeps full copy — sanitize before sharing</span></strong>
+        <span class="i18n-zh">日志为排障保留完整通知标题与正文（POSIX <code>0600</code>，Windows 继承用户目录 ACL）；请勿直接公开分享。</span>
+        <span class="i18n-en">The log keeps complete notification titles and bodies for troubleshooting (POSIX <code>0600</code>; Windows inherits the user-directory ACL). Do not share it publicly as-is.</span>
+      </li>
+      <li>
+        <strong><span class="i18n-zh">版本要求</span><span class="i18n-en">Version requirements</span></strong>
+        <span class="i18n-zh">需要 DSH <code>&gt;=0.2.1-0 &lt;0.3.0</code> 与 Node.js <code>&gt;=24.9</code>；DSH 0.3 及以上需先升级插件。</span>
+        <span class="i18n-en">Requires DSH <code>&gt;=0.2.1-0 &lt;0.3.0</code> and Node.js <code>&gt;=24.9</code>; DSH 0.3+ needs a newer plugin release.</span>
+      </li>
+      <li>
+        <strong><span class="i18n-zh">desktop profile 推荐按绝对路径挂载</span><span class="i18n-en">Desktop profile: prefer an absolute-path mount</span></strong>
+        <span class="i18n-zh">CLI 会拒绝 <code>desktop</code> profile；若改用包名挂载，需确保该包已在 profile 依赖中解析得到。</span>
+        <span class="i18n-en">The CLI rejects the <code>desktop</code> profile; if you mount by package name instead, make sure the package is resolvable from the profile’s dependencies.</span>
+      </li>
+      <li>
+        <strong><span class="i18n-zh">尽力而为的异步投递</span><span class="i18n-en">Best-effort async delivery</span></strong>
+        <span class="i18n-zh">通知为 fire-and-forget，不保证进程退出前送达；队列上限 20，极端风暴下低优先级通知可能被丢弃，审批 / 提问提醒最后才丢。</span>
+        <span class="i18n-en">Delivery is fire-and-forget and not guaranteed before process exit; the queue is capped at 20 and low-priority notifications can be dropped under a storm — approval/question reminders go last.</span>
+      </li>
+      <li>
+        <strong><span class="i18n-zh">提醒次数与系统静音</span><span class="i18n-en">Reminder cap and system muting</span></strong>
+        <span class="i18n-zh">默认每 1 分钟提醒、最多 5 次；插件在审批 / 提问开始后才挂载时不会补发。Windows 专注助手 / 勿扰、macOS 专注模式、Linux 通知守护进程仍可能静音横幅或声音。</span>
+        <span class="i18n-en">Default: every minute, at most 5 times; a plugin mounted after an approval/question started will not re-send it. Windows Focus Assist/Do-Not-Disturb, macOS Focus and the Linux notification daemon can still mute banners or sound.</span>
+      </li>
+      <li>
+        <strong><span class="i18n-zh">升级代码需重启</span><span class="i18n-en">Code updates need a restart</span></strong>
+        <span class="i18n-zh">运行中的桌面端不会热重载已加载的 ESM 模块；升级插件后重启一次 DeepSeek Harness。卸载不会自动清理 Windows AUMID 注册项 <code>DSH.TaskNotifier</code>。</span>
+        <span class="i18n-en">A running desktop app does not hot-reload loaded ESM modules — restart DeepSeek Harness after upgrading. Uninstalling does not remove the Windows AUMID registration <code>DSH.TaskNotifier</code>.</span>
+      </li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="row">
+      <span>MIT License</span>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier" rel="noopener">npm</a>
+      <a href="https://lizhijie429.github.io/dsh-task-notifier/index.json" rel="noopener"><span class="i18n-zh">市场索引</span><span class="i18n-en">Market index</span></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/blob/main/README.md" rel="noopener"><span class="i18n-zh">README（中文）</span><span class="i18n-en">README (Chinese)</span></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/blob/main/README.en.md" rel="noopener"><span class="i18n-zh">README（英文）</span><span class="i18n-en">README (English)</span></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/issues" rel="noopener">Issues</a>
+    </div>
+    <p class="fine">
+      <span class="i18n-zh">本页为静态页面（无构建步骤、无外部 JS 依赖），插件市场索引仍由同目录的 <code>index.json</code> 提供。页面上除徽章外的说明文字均来自本仓库 README 与 npm 元数据，不包含任何统计类数据。</span>
+      <span class="i18n-en">This is a static page (no build step, no external JS). The plugin market index is still served by <code>index.json</code> in the same directory. Every claim outside the badges comes from this repository’s READMEs and npm metadata; no ranking or traffic statistics are shown.</span>
+    </p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var KEY='dtn-lang';
+  function apply(lang){
+    root.setAttribute('data-lang', lang==='en' ? 'en' : 'zh');
+    root.setAttribute('lang', lang==='en' ? 'en' : 'zh-CN');
+    var btns=document.querySelectorAll('[data-setlang]');
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-setlang')===(lang==='en'?'en':'zh') ? 'true' : 'false');
+    }
+  }
+  try{ var saved=localStorage.getItem(KEY); if(saved==='zh'||saved==='en'){ apply(saved); } }catch(e){}
+  document.addEventListener('click', function(ev){
+    var el = ev.target && ev.target.closest ? ev.target.closest('[data-setlang]') : null;
+    if(el){
+      var lang = el.getAttribute('data-setlang');
+      apply(lang);
+      try{ localStorage.setItem(KEY, lang); }catch(e){}
+      return;
+    }
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy]') : null;
+    if(!btn) return;
+    var src = document.querySelector(btn.getAttribute('data-copy'));
+    if(!src) return;
+    var text = (src.innerText || src.textContent || '').trim();
+    var timer = null;
+    function ok(){
+      btn.setAttribute('data-copied','1');
+      if(timer) clearTimeout(timer);
+      timer = setTimeout(function(){ btn.removeAttribute('data-copied'); }, 1600);
+    }
+    function legacy(){
+      var ta=document.createElement('textarea');
+      ta.value=text; ta.setAttribute('readonly','');
+      ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); ok(); }catch(e){}
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, legacy);
+    }else{
+      legacy();
+    }
+  });
+})();
+</script>
+</body>
+</html>

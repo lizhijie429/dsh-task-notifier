@@ -22,6 +22,7 @@
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -49,10 +50,16 @@
   "keywords": [
     "dsh",
     "dsh-plugin",
+    "dsh-bundle",
     "deepseek-harness",
+    "deepseek",
     "notification",
+    "desktop-notifications",
+    "windows-toast",
     "toast",
-    "auto-continue"
+    "auto-continue",
+    "reminders",
+    "approvals"
   ],
   "license": "MIT",
   "author": "lizhijie429",
