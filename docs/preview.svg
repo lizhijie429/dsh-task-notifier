@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="Notification card with a completion badge and an auto-continue toggle">
+  <defs>
+    <linearGradient id="pn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EFF3FB"/>
+      <stop offset="1" stop-color="#D8E1F2"/>
+    </linearGradient>
+    <linearGradient id="br" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5C7BFF"/>
+      <stop offset="1" stop-color="#2F4ED8"/>
+    </linearGradient>
+    <linearGradient id="tg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5C7BFF"/>
+      <stop offset="1" stop-color="#3A57E0"/>
+    </linearGradient>
+    <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3FDFAE"/>
+      <stop offset="1" stop-color="#149E77"/>
+    </linearGradient>
+    <path id="tick" d="M20 6 9 17l-5-5" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+
+  <!-- opaque base so the artwork never depends on the host background -->
+  <rect x="0" y="0" width="640" height="300" fill="url(#pn)"/>
+  <rect x="0.5" y="0.5" width="639" height="299" fill="none" stroke="#AFBDD6" stroke-width="1"/>
+
+  <!-- soft vignette keeps the panel readable on both light and dark pages -->
+  <rect x="14" y="14" width="612" height="272" rx="20" fill="#FFFFFF" fill-opacity="0.34"/>
+  <rect x="14.5" y="14.5" width="611" height="271" rx="20" fill="none" stroke="#B7C4DC" stroke-width="1"/>
+
+  <!-- second notification peeking out behind the main card -->
+  <rect x="60" y="44" width="274" height="34" rx="13" fill="#FFFFFF" fill-opacity="0.72" stroke="#C9D4E8" stroke-width="1"/>
+
+  <!-- notification card -->
+  <rect x="48" y="62" width="306" height="182" rx="17" fill="#0B1220" fill-opacity="0.10"/>
+  <rect x="44" y="58" width="306" height="182" rx="17" fill="#FFFFFF" stroke="#D5DEEE" stroke-width="1"/>
+
+  <!-- app badge -->
+  <rect x="66" y="78" width="32" height="32" rx="10" fill="url(#br)"/>
+  <use href="#tick" transform="translate(70.4,82.4) scale(0.9667)" stroke="#FFFFFF" stroke-width="3.2"/>
+
+  <!-- title and subtitle placeholders -->
+  <rect x="110" y="86" width="148" height="13" rx="6.5" fill="#2B3A5C"/>
+  <rect x="110" y="106" width="94" height="9" rx="4.5" fill="#A8B5D0"/>
+
+  <rect x="66" y="132" width="262" height="1" fill="#E3E9F4"/>
+
+  <!-- body placeholders -->
+  <rect x="66" y="146" width="248" height="10" rx="5" fill="#C6D0E4"/>
+  <rect x="66" y="166" width="186" height="10" rx="5" fill="#C6D0E4"/>
+
+  <!-- action pill -->
+  <rect x="66" y="192" width="92" height="27" rx="13.5" fill="#EDF2FE" stroke="#D3DEF6" stroke-width="1"/>
+  <rect x="80" y="202" width="64" height="7" rx="3.5" fill="#4D6BFE"/>
+
+  <!-- completion badge -->
+  <circle cx="314" cy="208" r="22" fill="#0E9C74" fill-opacity="0.22"/>
+  <circle cx="314" cy="208" r="18" fill="url(#gd)"/>
+  <use href="#tick" transform="translate(302,196) scale(1.0)" stroke="#FFFFFF" stroke-width="3.2"/>
+
+  <!-- control panel: auto-continue toggle and continue action -->
+  <rect x="372" y="58" width="224" height="182" rx="17" fill="#FFFFFF" fill-opacity="0.86" stroke="#D5DEEE" stroke-width="1"/>
+
+  <rect x="392" y="76" width="184" height="54" rx="13" fill="#F7F9FD" stroke="#DFE6F2" stroke-width="1"/>
+  <rect x="408" y="90" width="54" height="10" rx="5" fill="#AEBAD2"/>
+  <rect x="408" y="106" width="34" height="8" rx="4" fill="#CDD6E7"/>
+  <rect x="488" y="88" width="60" height="30" rx="15" fill="url(#tg)"/>
+  <circle cx="533" cy="103" r="11" fill="#FFFFFF"/>
+
+  <rect x="392" y="140" width="184" height="54" rx="13" fill="#F7F9FD" stroke="#DFE6F2" stroke-width="1"/>
+  <circle cx="419" cy="167" r="14" fill="#FFFFFF" stroke="#4D6BFE" stroke-width="2.4"/>
+  <path d="M414.5 160.5 425 167l-10.5 6.5z" fill="#4D6BFE"/>
+  <rect x="444" y="157" width="58" height="10" rx="5" fill="#AEBAD2"/>
+  <rect x="444" y="173" width="38" height="8" rx="4" fill="#CDD6E7"/>
+
+  <!-- progress hint: the continuation is already under way -->
+  <rect x="392" y="208" width="184" height="9" rx="4.5" fill="#E2E8F4"/>
+  <rect x="392" y="208" width="118" height="9" rx="4.5" fill="url(#gd)"/>
+  <circle cx="510" cy="212.5" r="8" fill="#149E77" fill-opacity="0.20"/>
+  <circle cx="510" cy="212.5" r="4.5" fill="#149E77"/>
+</svg>

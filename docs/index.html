@@ -11,8 +11,9 @@
 <meta property="og:title" content="@lizhijie429/dsh-task-notifier — DSH Task Notifier">
 <meta property="og:description" content="任务完成/失败/审批/提问 → 系统通知，网络失败自动「继续」。Windows Toast 使用 DSH 图标与自有 AUMID；最小子进程环境；零运行时依赖；MIT。">
 <meta property="og:url" content="https://lizhijie429.github.io/dsh-task-notifier/">
-<!-- 待 press-kit 提供 assets/social-preview.png 后再启用：
-     <meta property="og:image" content="https://lizhijie429.github.io/dsh-task-notifier/assets/social-preview.png"> -->
+<meta property="og:image" content="https://lizhijie429.github.io/dsh-task-notifier/assets/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" href="icons/task-notifier.png">
 <style>
@@ -177,7 +178,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
     </p>
     <div class="badges">
       <a href="https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier" rel="noopener"><img src="https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg" alt="npm version" height="20"></a>
-      <a href="https://github.com/lizhijie429/dsh-task-notifier/releases" rel="noopener"><img src="https://img.shields.io/github/package-json/v/lizhijie429/dsh-task-notifier?label=release&amp;logo=github" alt="release version" height="20"></a>
+      <a href="https://github.com/lizhijie429/dsh-task-notifier/releases" rel="noopener"><img src="https://img.shields.io/github/v/release/lizhijie429/dsh-task-notifier?label=release&amp;logo=github" alt="release version" height="20"></a>
       <a href="https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml" rel="noopener"><img src="https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" height="20"></a>
       <a href="https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE" rel="noopener"><img src="https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg" alt="license: MIT" height="20"></a>
     </div>
@@ -195,7 +196,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       <li><span class="i18n-zh">三平台 CI</span><span class="i18n-en">3-platform CI</span></li>
       <li><span class="i18n-zh">零运行时依赖</span><span class="i18n-en">Zero runtime deps</span></li>
       <li><span class="i18n-zh">Windows / macOS / Linux / 纯日志</span><span class="i18n-en">Windows / macOS / Linux / log-only</span></li>
-      <li><span class="i18n-zh">打包 29 文件 ≈216 KB</span><span class="i18n-en">29 files ≈216 KB packed</span></li>
+      <li><span class="i18n-zh">打包 33 文件 ≈215 KB</span><span class="i18n-en">33 files ≈215 KB packed</span></li>
     </ul>
   </div>
 </div>
@@ -335,47 +336,14 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
     </div>
 
     <h3 style="margin:30px 0 10px; font-size:17px"><span class="i18n-zh">设置页</span><span class="i18n-en">Settings page</span></h3>
-    <figure class="shot">
-      <svg viewBox="0 0 960 480" role="img" aria-label="占位示意图：DSH 设置 → 任务通知 配置页 / placeholder illustration of the DSH Task Notifier settings page">
-        <defs>
-          <linearGradient id="ph" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#2563eb" stop-opacity="0.14"/>
-            <stop offset="1" stop-color="#0ea5e9" stop-opacity="0.10"/>
-          </linearGradient>
-        </defs>
-        <rect width="960" height="480" fill="url(#ph)"/>
-        <rect x="28" y="26" width="904" height="60" rx="12" fill="#ffffff" opacity="0.75"/>
-        <circle cx="58" cy="56" r="12" fill="#2563eb" opacity="0.55"/>
-        <rect x="82" y="44" width="210" height="10" rx="5" fill="#2563eb" opacity="0.45"/>
-        <rect x="82" y="62" width="130" height="8" rx="4" fill="#2563eb" opacity="0.25"/>
-        <g opacity="0.65">
-          <rect x="28" y="104" width="286" height="350" rx="12" fill="#ffffff"/>
-          <rect x="48" y="128" width="180" height="10" rx="5" fill="#64748b" opacity="0.5"/>
-          <rect x="48" y="156" width="246" height="26" rx="8" fill="#2563eb" opacity="0.18"/>
-          <rect x="48" y="196" width="204" height="10" rx="5" fill="#64748b" opacity="0.35"/>
-          <rect x="48" y="224" width="228" height="10" rx="5" fill="#64748b" opacity="0.35"/>
-          <rect x="48" y="252" width="196" height="10" rx="5" fill="#64748b" opacity="0.35"/>
-        </g>
-        <g opacity="0.65">
-          <rect x="336" y="104" width="596" height="350" rx="12" fill="#ffffff"/>
-          <rect x="362" y="132" width="240" height="12" rx="6" fill="#0f172a" opacity="0.45"/>
-          <rect x="362" y="166" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
-          <rect x="362" y="214" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
-          <rect x="362" y="262" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
-          <rect x="362" y="310" width="546" height="34" rx="9" fill="#2563eb" opacity="0.12"/>
-          <circle cx="880" cy="183" r="10" fill="#12805c" opacity="0.7"/>
-          <circle cx="880" cy="231" r="10" fill="#12805c" opacity="0.7"/>
-          <circle cx="880" cy="279" r="10" fill="#94a3b8" opacity="0.7"/>
-          <circle cx="880" cy="327" r="10" fill="#12805c" opacity="0.7"/>
-        </g>
-      </svg>
+        <figure class="shot">
+      <div style="max-height:520px; overflow:auto; border:1px solid rgba(128,128,128,.35); border-radius:12px; background:#fff">
+        <img src="assets/settings-page.png" width="1128" height="4816" loading="lazy" style="display:block; width:100%; height:auto" alt="DSH 设置 → 任务通知 配置页（真实截图）/ DSH Task Notifier settings page in DSH Settings (real screenshot)">
+      </div>
       <figcaption>
-        <span class="i18n-zh">示意图（占位）：DSH 设置 → 任务通知。真实截图待 press-kit 提供，文件名假设为 <code>assets/settings-page.png</code>。</span>
-        <span class="i18n-en">Placeholder illustration: DSH Settings → Task Notifier. The real screenshot is pending from press-kit; assumed filename <code>assets/settings-page.png</code>.</span>
+        <span class="i18n-zh">真实截图：DSH 设置 → 任务通知 配置页（Windows 本机实测；账号、会话与本地路径等隐私信息已裁掉，框内可滚动查看整页）。</span>
+        <span class="i18n-en">Real screenshot: DSH Settings → Task Notifier, captured on Windows with account, session and local-path details cropped out. Scroll inside the frame to see the whole page.</span>
       </figcaption>
-      <!-- 待 press-kit 交付后替换上面的 <svg>：
-           <img src="assets/settings-page.png" width="1200" height="750" alt="DSH 设置 → 任务通知 配置页 / DSH Task Notifier settings page">
-           同时启用 <head> 中的 og:image（assets/social-preview.png）。 -->
     </figure>
   </div>
 </section>

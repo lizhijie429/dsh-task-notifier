@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "DSH Task Notifier",
-    "description": "Turns DSH turn outcomes (completed, failed, aborted, blocked, output limit), pending approvals, user questions and plan reviews into desktop notifications, with repeating reminders and sound, click-to-focus Windows toasts, and an automatic \"continue\" after network or model-request failures. Configure it in DSH Settings → Task Notifier, or via the plugin row's Configure button; changes apply live without a remount. Privacy mode keeps sensitive details off the lock screen, while the debug log still stores full notification text — redact it before sharing. Click actions work on Windows only, and disabling the plugin stops notifications and auto-continue. Requires DSH >=0.2.1-0 <0.3.0 and Node.js >=24.9."
+    "description": "Turns DSH turn outcomes (completed, failed, aborted, blocked, output limit), pending approvals, user questions and plan reviews into desktop notifications, with repeating reminders and sound, click-to-focus Windows toasts, and an automatic \"continue\" after network or model-request failures. Configure it in DSH Settings → Task Notifier, or via the plugin row's Configure button; changes apply live without a remount. Privacy mode keeps sensitive details off the lock screen, while the debug log still stores full notification text — redact it before sharing. Click actions work on Windows only, and disabling the plugin stops notifications and auto-continue. Requires DSH >=0.2.1-0 <0.3.0 and Node.js >=24.9.",
+    "detail": "docs/DETAIL.md"
   }
 }

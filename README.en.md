@@ -1,7 +1,7 @@
 ﻿# DSH Task Notifier (dsh-task-notifier)
 
 [![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
-[![release](https://img.shields.io/github/package-json/v/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
+[![release](https://img.shields.io/github/v/release/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
 [![CI](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg)](https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE)
 
@@ -36,8 +36,8 @@
 
 - Requires DSH `>=0.2.1-0 <0.3.0` (verified on `0.2.2-rc.1`); the Node.js requirement matches DSH (24.9+ since 0.2.2);
 - 152 unit tests (151 pass + the POSIX file-permission case is skipped on Windows); CI covers Ubuntu / Windows / macOS;
-- `npm test` and `npm run market:index` exist only in a repository checkout: `test/`, `scripts/` and `docs/` are not published in the npm package (the installed package ships no test scripts);
-- The published payload is verified with `npm pack`: 29 files, with every runtime resource included (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`); `state/`, `test/`, `scripts/`, `docs/` and `tmp/` are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
+- `npm test` and `npm run market:index` exist only in a repository checkout: `test/`, `scripts/` and the market index/landing page are not published in the npm package (the installed package ships no test scripts, just the plugin detail doc `docs/DETAIL*.md` and its preview image);
+- The published payload is verified with `npm pack`: currently 33 files ≈215 KB with zero runtime dependencies; every runtime resource (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`) plus the plugin detail doc (`docs/DETAIL*.md`, `docs/preview.svg`) is included, while `state/`, `test/`, `scripts/`, `tmp/`, the market index JSON and the landing page are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
 - **Graphical settings page**: DSH Settings → Task Notifier, or the plugin row's **Configure** button. Changes write to the plugin's `state/user-settings.json` and apply live (except mount-scoped options such as channel/icon/log path).
 - Listed in the custom plugin index: <https://lizhijie429.github.io/dsh-task-notifier/index.json>.
 

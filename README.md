@@ -1,7 +1,7 @@
 ﻿# DSH 任务通知（dsh-task-notifier）
 
 [![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
-[![release](https://img.shields.io/github/package-json/v/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
+[![release](https://img.shields.io/github/v/release/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
 [![CI](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg)](https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE)
 
@@ -36,8 +36,8 @@
 
 - 要求 DSH `>=0.2.1-0 <0.3.0`（已在 `0.2.2-rc.1` 实机验证）；Node.js 要求与 DSH 一致（0.2.2 起为 24.9+）；
 - 152 个单元测试（151 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
-- `npm test` 与 `npm run market:index` 只在仓库检出中可用：`test/`、`scripts/`、`docs/` 不随 npm 包发布（安装后的包内没有测试脚本）；
-- 发布包经 `npm pack` 校验：29 个文件，`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 等运行时资源全部在包内，`state/`、`test/`、`scripts/`、`docs/`、`tmp/` 均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
+- `npm test` 与 `npm run market:index` 只在仓库检出中可用：`test/`、`scripts/` 与市场索引/落地页不随 npm 包发布（安装后的包内没有测试脚本；只额外随包提供插件详情页 `docs/DETAIL*.md` 与预览图）；
+- 发布包经 `npm pack` 校验：当前 33 个文件 ≈215 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
 - **图形化设置页**：DSH 设置 → 任务通知，或插件页该行的**配置**按钮；改动写入插件 `state/user-settings.json` 并实时生效（通道/图标/日志路径等挂载期选项除外）。
 - 已收录到自定义插件索引：<https://lizhijie429.github.io/dsh-task-notifier/index.json>。
 
