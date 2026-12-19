@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.11.0 — 2026-12-19
+
+- **Settings page rebuilt around the Push Privacy Guard layout**: a hero with the title, subtitle and an “Applies live” badge; the six grouped cards now flow into a responsive two-column grid; fields use label-left/control-right rows (long inputs such as the retryable-code list span the full row) separated by dashed rules; a bottom “Save and apply” card collects Save / Discard changes / Restore defaults and the unsaved counter; save, failure and reset feedback moved to a bottom-right toast. The page is still a React component registered in `settings.section` / `plugins.row.config`; there is no iframe and no new API.
+- **Changed**: Save is disabled until something actually differs from the loaded snapshot, and Discard changes reports its result. Configuration, persistence (`user-settings.json`) and the settings API are unchanged.
+- **Tests**: the style regression now accepts every published `--dsw-alias-*` token (and still rejects `--dsh-*`), and new cases cover the dirty counter, the fully rendered form tree and empty numeric fields; 168 tests (167 pass + 1 POSIX skip).
+
 ## 0.10.2 — 2026-12-19
 
 - **Settings page theme tokens fixed**: the page referenced `--dsh-text-secondary`, `--dsh-border-color`, `--dsh-input-background`, `--dsh-accent-color`, `--dsh-danger-color` and `--dsh-success-color`. DSH 0.3 publishes none of those names, so every value silently resolved to its hard-coded fallback and the page kept light-mode colors in dark mode. They now use the published `--dsw-alias-*` tokens (`label-secondary`, `border-l1`, `bg-layer-2`, `brand-primary`, `state-error-primary`, `state-success-primary`). No configuration or behavior change.

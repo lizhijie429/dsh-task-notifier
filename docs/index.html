@@ -235,7 +235,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">⚙️</span><span class="i18n-zh">图形化设置页</span><span class="i18n-en">Graphical settings page</span></h3>
-        <p><span class="i18n-zh">在 <strong>DSH 设置 → 任务通知</strong>（以 bundle 方式安装时，插件页该行还有「配置」按钮）里改配置，写入 <code>state/user-settings.json</code> 并实时生效；通道 / 图标 / 日志路径等挂载期选项需重载插件。</span><span class="i18n-en">Edit options in <strong>DSH Settings → Task Notifier</strong> (a bundle installation also shows the plugin row’s Configure button). Changes go to <code>state/user-settings.json</code> and apply live; mount-scoped options (channel, icon, log path) need a plugin reload.</span></p>
+        <p><span class="i18n-zh">在 <strong>DSH 设置 → 任务通知</strong>（以 bundle 方式安装时，插件页该行还有「配置」按钮）里改配置：与「隐私检查」一致的卡片布局、标签/控件行、底部保存卡片与右下角提示；保存写入 <code>~/.dsh/task-notifier/user-settings.json</code> 并实时生效；通道 / 图标 / 日志路径等挂载期选项需重载插件。</span><span class="i18n-en">Edit options in <strong>DSH Settings → Task Notifier</strong> (a bundle installation also shows the plugin row’s Configure button): the same card layout, label/control rows, bottom save card and bottom-right toasts as Push Privacy Guard. Saving writes <code>~/.dsh/task-notifier/user-settings.json</code> and applies live; mount-scoped options (channel, icon, log path) need a plugin reload.</span></p>
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">🧩</span><span class="i18n-zh">零依赖、多平台、MIT</span><span class="i18n-en">Zero deps, multi-platform, MIT</span></h3>
@@ -341,8 +341,8 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
         <img src="assets/settings-page.png" width="1128" height="4816" loading="lazy" style="display:block; width:100%; height:auto" alt="DSH 设置 → 任务通知 配置页（真实截图）/ DSH Task Notifier settings page in DSH Settings (real screenshot)">
       </div>
       <figcaption>
-        <span class="i18n-zh">真实截图：DSH 设置 → 任务通知 配置页（Windows 本机实测；账号、会话与本地路径等隐私信息已裁掉，框内可滚动查看整页）。</span>
-        <span class="i18n-en">Real screenshot: DSH Settings → Task Notifier, captured on Windows with account, session and local-path details cropped out. Scroll inside the frame to see the whole page.</span>
+        <span class="i18n-zh">真实截图：DSH 设置 → 任务通知 配置页（Windows 本机实测；账号、会话与本地路径等隐私信息已裁掉，框内可滚动查看整页）。0.11 起改为与「隐私检查」一致的双列卡片布局，本图尚未更新。</span>
+        <span class="i18n-en">Real screenshot: DSH Settings → Task Notifier, captured on Windows with account, session and local-path details cropped out. Scroll inside the frame to see the whole page. Since 0.11 the page uses the Push Privacy Guard two-column card layout; this image is not refreshed yet.</span>
       </figcaption>
     </figure>
   </div>

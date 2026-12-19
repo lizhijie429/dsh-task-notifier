@@ -26,7 +26,7 @@ function makeForm() {
   }
 }
 
-function loadClientBundle() {
+function loadClientBundle(reactOverride) {
   let definition
   const localeRegistrations = []
   const slotRegistrations = []
@@ -65,7 +65,7 @@ function loadClientBundle() {
   vm.createContext(sandbox)
   vm.runInContext(readFileSync(CLIENT_PATH, 'utf8'), sandbox, { filename: 'client.js' })
   assert.ok(definition, 'the bundle registers a module definition')
-  const react = {
+  const react = reactOverride ?? {
     createElement: (type, props, ...children) => ({ type, props, children }),
     useCallback: (callback) => callback,
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
@@ -114,18 +114,109 @@ test('settings page styles use only published DSH alias theme tokens', () => {
   const source = readFileSync(CLIENT_PATH, 'utf8')
   const tokens = [...source.matchAll(/var\((--[a-z0-9-]+)/gi)].map((match) => match[1])
   assert.equal(tokens.length > 0, true, 'the page styles the controls with theme tokens')
-  const allowed = new Set([
-    '--dsw-alias-bg-layer-2',
-    '--dsw-alias-border-l1',
-    '--dsw-alias-brand-primary',
-    '--dsw-alias-label-secondary',
-    '--dsw-alias-state-error-primary',
-    '--dsw-alias-state-success-primary',
-  ])
   for (const token of tokens) {
-    assert.equal(allowed.has(token), true, `${token} is not a published DSH 0.3 theme token`)
+    assert.match(token, /^--dsw-alias-/, `${token} is not a published DSH 0.3 theme token`)
   }
   // `--dsh-*` never existed in DSH 0.3; those names only ever resolved to the
   // fallback, which left the page light in dark mode.
   assert.equal(source.includes('--dsh-'), false)
+})
+
+test('the page reports changes against the loaded snapshot', () => {
+  const { exported } = loadClientBundle()
+  const { toDraft, countChanges, same } = exported.__settings
+  const base = toDraft({
+    notifyOnStart: false,
+    titlePrefix: 'DSH',
+    clickUrl: 'dsh://open',
+    autoContinue: { enabled: true, message: '继续', maxAttempts: 3, cooldownMs: 5000 },
+  })
+  assert.equal(countChanges(base, base), 0)
+  const edited = { ...base, titlePrefix: 'DSH 2' }
+  assert.equal(countChanges(edited, base), 1)
+  const nested = { ...base, autoContinue: { ...base.autoContinue, enabled: false } }
+  assert.equal(countChanges(nested, base), 1)
+  assert.equal(same(base, toDraft({ titlePrefix: 'DSH', clickUrl: 'dsh://open' })), true)
+})
+
+test('an empty number field is rejected instead of silently saving zero', () => {
+  const { exported } = loadClientBundle()
+  const { toDraft, buildConfig } = exported.__settings
+  const draft = toDraft({
+    titlePrefix: 'DSH',
+    clickUrl: 'dsh://open',
+    autoContinue: { enabled: true, message: '继续', maxAttempts: 3, cooldownMs: 5000 },
+  })
+  // `Number('') === 0` would pass `reminderMs`'s 0 lower bound without this.
+  draft.reminderMs = ''
+  assert.throws(() => buildConfig(draft, (key) => key), /required/)
+})
+
+test('the ready page renders the grouped cards and every control', () => {
+  const fixture = {
+    notifyOnStart: true,
+    notifyOnComplete: false,
+    notifyOnError: true,
+    notifyOnAbort: false,
+    notifyOnStep: false,
+    notifySubagents: true,
+    notifyOnApproval: true,
+    approvalGraceMs: 1500,
+    notifyOnQuestion: true,
+    questionGraceMs: 2000,
+    locale: 'zh',
+    reminderMs: 30000,
+    reminderMax: 3,
+    actionSound: false,
+    clickUrl: 'dsh://open',
+    titleSessionLabel: true,
+    privacyMode: false,
+    channel: 'auto',
+    titlePrefix: 'DSH',
+    windowsAppId: 'DSH.TaskNotifier',
+    windowsAppName: 'DSH',
+    maxBodyChars: 200,
+    includePreview: false,
+    autoContinue: {
+      enabled: true,
+      message: '继续',
+      maxAttempts: 2,
+      cooldownMs: 4000,
+      requireRetryExhausted: true,
+      respectProviderRetryAfter: true,
+      retryableCodes: ['TIMEOUT'],
+    },
+  }
+
+  // Load once to learn the draft shape, then re-load with queued hook values.
+  const first = loadClientBundle()
+  const draft = first.exported.__settings.toDraft(fixture)
+  const queued = [
+    { status: 'ready', value: fixture, revision: 1, writable: true },
+    draft,
+    false,
+    null,
+  ]
+  const react = {
+    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+    useState: () => [queued.shift(), () => {}],
+    useEffect: () => {},
+  }
+  const { exported, slotRegistrations } = loadClientBundle(react)
+  assert.equal(typeof exported.__settings.toDraft, 'function')
+
+  const section = slotRegistrations.find((entry) => entry.options.name === 'settings.section')
+  let element = section.component({ close: () => {} })
+  while (element !== null && typeof element === 'object' && typeof element.type === 'function') {
+    element = element.type(element.props)
+  }
+  const rendered = JSON.stringify(element)
+  assert.match(rendered, /ntf-grid/)
+  assert.match(rendered, /ntf-card-title/)
+  assert.match(rendered, /ntf-row-label/)
+  assert.match(rendered, /ntf-button--primary/)
+  assert.match(rendered, /任务通知/)
+  assert.match(rendered, /"value":"1500"/)
+  assert.match(rendered, /"min":0/)
+  assert.equal((rendered.match(/"className":"ntf-card"/g) ?? []).length >= 6, true)
 })

@@ -35,10 +35,10 @@
 **兼容性与验证**
 
 - 要求 DSH `^0.3.0-rc.4`（已在 `0.3.0-rc.4` 实机验证，并覆盖 `rc.1 → rc.4` 的升级指南：`session/event`、`agent/status`、`session/disposed`、`loader/volatile-update`、`ctx.agents`、`webServer.register`/`protocol`、七种 `turn/end` 原因、`approval/*`、`llm/retry`、`SessionHeader.origin`/`delegationDepth`、`agent.followup()`/`agent.inbox`，以及 `settings.section`/`plugins.row.config` 客户端插槽）；插件自身只需 Node.js `>=24.9`，实际运行时以 DSH 宿主为准（DSH 0.2.3 起官方要求 24.22.3+）；
-- 164 个单元测试（163 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
+- 168 个单元测试（167 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
 - `npm test` 与 `npm run market:index` 只在仓库检出中可用：`test/`、`scripts/` 与市场索引/落地页不随 npm 包发布（安装后的包内没有测试脚本；只额外随包提供插件详情页 `docs/DETAIL*.md` 与预览图）；
 - 发布包经 `npm pack` 校验：当前 34 个文件 ≈230 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
-- **图形化设置页**：以 bundle 方式安装后，**DSH 设置 → 任务通知** 与插件页该行的**配置**按钮（`plugins.row.config` 以 `<包名>#<行 id>` 匹配行）都可打开；改动写入用户级状态目录 `~/.dsh/task-notifier/user-settings.json`（`$DSH_HOME` 可改根目录）并实时生效（通道/图标/日志路径等挂载期选项除外），更新插件包不会丢失。
+- **图形化设置页**：以 bundle 方式安装后，**DSH 设置 → 任务通知** 与插件页该行的**配置**按钮（`plugins.row.config` 以 `<包名>#<行 id>` 匹配行）都可打开；页面是注册进 `settings.section` 的 React 组件（不使用 iframe），顶部为标题 + 「即时生效」徽标，6 张分组卡片排成自适应两列，字段采用「左侧标签、右侧控件」的行布局，底部「保存与生效」卡片集中放置保存 / 放弃修改 / 恢复默认并显示未保存计数。改动写入用户级状态目录 `~/.dsh/task-notifier/user-settings.json`（`$DSH_HOME` 可改根目录）并实时生效（通道/图标/日志路径等挂载期选项除外），更新插件包不会丢失。
 - 已收录到 dsh.so（安装验证 L5）、dshplugin.store 与 awesome-dsh-plugin；作者三个插件的统一索引源为 <https://lizhijie429.github.io/dsh-plugins/index.json>——在「插件 → 发现 → 添加索引源」里加一次，即可看到全部三个插件。
 
 ## 安装方式
