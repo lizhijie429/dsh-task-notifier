@@ -42,19 +42,19 @@
         ]
       },
       "dist-tags": {
-        "latest": "0.9.0"
+        "latest": "0.10.2"
       },
       "versions": [
         {
-          "version": "0.9.0",
-          "publishTimestamp": 1796226057,
+          "version": "0.10.2",
+          "publishTimestamp": 1797682652,
           "source": {
             "type": "git",
             "url": "https://github.com/lizhijie429/dsh-task-notifier",
-            "commit": "0e2d926545b178dde0acc30a277dec81800e879e"
+            "commit": "1ee5564146166da5d79d77b8276889e988ba0dca"
           },
           "engines": {
-            "dsh": ">=0.2.1-0 <0.3.0"
+            "dsh": "^0.3.0-rc.4"
           }
         }
       ]
