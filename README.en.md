@@ -9,7 +9,7 @@
 
 > ⚠️ **Package name**: always use the fully qualified `@lizhijie429/dsh-task-notifier`. The unscoped `dsh-task-notifier` on npm is a different package by another author (similar purpose, not this plugin).
 
-[Landing page (GitHub Pages)](https://lizhijie429.github.io/dsh-task-notifier/) · [Plugin market index](https://lizhijie429.github.io/dsh-task-notifier/index.json)
+[Landing page (GitHub Pages)](https://lizhijie429.github.io/dsh-task-notifier/) · [Plugin market index](https://lizhijie429.github.io/dsh-task-notifier/index.json) · [All plugins index](https://lizhijie429.github.io/dsh-plugins/index.json)
 
 ## Introduction
 
@@ -39,7 +39,7 @@
 - `npm test` and `npm run market:index` exist only in a repository checkout: `test/`, `scripts/` and the market index/landing page are not published in the npm package (the installed package ships no test scripts, just the plugin detail doc `docs/DETAIL*.md` and its preview image);
 - The published payload is verified with `npm pack`: currently 34 files ≈230 KB with zero runtime dependencies; every runtime resource (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`) plus the plugin detail doc (`docs/DETAIL*.md`, `docs/preview.svg`) is included, while `state/`, `test/`, `scripts/`, `tmp/`, the market index JSON and the landing page are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
 - **Graphical settings page**: a bundle installation opens it from **DSH Settings → Task Notifier** and from the plugin row's **Configure** button (`plugins.row.config` matches a row as `<package>#<row id>`). Changes write to the user-level `~/.dsh/task-notifier/user-settings.json` (`$DSH_HOME` moves the root), outside the package, and apply live (except mount-scoped options such as channel/icon/log path).
-- Listed in the custom plugin index: <https://lizhijie429.github.io/dsh-task-notifier/index.json>.
+- Listed on dsh.so (install verification L5), dshplugin.store and awesome-dsh-plugin; the unified index for all three plugins of this author is <https://lizhijie429.github.io/dsh-plugins/index.json> — add it once under Plugins → Discover → Add index source to see all three.
 
 ## Installation
 

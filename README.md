@@ -9,7 +9,7 @@
 
 > ⚠️ **包名**：请认准完整包名 `@lizhijie429/dsh-task-notifier`。npm 上无 scope 的 `dsh-task-notifier` 是他人维护的另一个包（用途相近，并非本插件）。
 
-[项目主页（GitHub Pages）](https://lizhijie429.github.io/dsh-task-notifier/) · [插件市场索引](https://lizhijie429.github.io/dsh-task-notifier/index.json)
+[项目主页（GitHub Pages）](https://lizhijie429.github.io/dsh-task-notifier/) · [插件市场索引](https://lizhijie429.github.io/dsh-task-notifier/index.json) · [全部插件索引](https://lizhijie429.github.io/dsh-plugins/index.json)
 
 ## 插件介绍
 
@@ -39,7 +39,7 @@
 - `npm test` 与 `npm run market:index` 只在仓库检出中可用：`test/`、`scripts/` 与市场索引/落地页不随 npm 包发布（安装后的包内没有测试脚本；只额外随包提供插件详情页 `docs/DETAIL*.md` 与预览图）；
 - 发布包经 `npm pack` 校验：当前 34 个文件 ≈230 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
 - **图形化设置页**：以 bundle 方式安装后，**DSH 设置 → 任务通知** 与插件页该行的**配置**按钮（`plugins.row.config` 以 `<包名>#<行 id>` 匹配行）都可打开；改动写入用户级状态目录 `~/.dsh/task-notifier/user-settings.json`（`$DSH_HOME` 可改根目录）并实时生效（通道/图标/日志路径等挂载期选项除外），更新插件包不会丢失。
-- 已收录到自定义插件索引：<https://lizhijie429.github.io/dsh-task-notifier/index.json>。
+- 已收录到 dsh.so（安装验证 L5）、dshplugin.store 与 awesome-dsh-plugin；作者三个插件的统一索引源为 <https://lizhijie429.github.io/dsh-plugins/index.json>——在「插件 → 发现 → 添加索引源」里加一次，即可看到全部三个插件。
 
 ## 安装方式
 
