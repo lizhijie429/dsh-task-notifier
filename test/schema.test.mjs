@@ -15,6 +15,22 @@ test('config schema accepts clickUrl: false and nested auto-continue fields', ()
   assert.doesNotThrow(() => Config({ autoContinue: { retryableCodes: ['TRANSPORT'] } }))
 })
 
+test('config schema defaults use the DSH 0.3 retryable codes', () => {
+  const parsed = Config({})
+  const codes = unwrapVolatile(parsed.autoContinue?.retryableCodes) ?? parsed.autoContinue?.retryableCodes
+  assert.deepEqual(codes, [
+    'EMPTY_RESPONSE',
+    'INVALID_TOOL_ARGUMENTS',
+    'MALFORMED_RESPONSE',
+    'STREAM_CLOSED',
+    'RATE_LIMIT',
+    'SERVER',
+    'TIMEOUT',
+    'TRANSPORT',
+    'PI_AI_ERROR',
+  ])
+})
+
 test('config schema rejects out-of-range values before apply', () => {
   assert.throws(() => Config({ reminderMax: 99 }))
   assert.throws(() => Config({ maxBodyChars: 10 }))
@@ -67,5 +83,4 @@ test('cloneConfig produces the mutable runtime snapshot used for volatile update
   assert.equal(config.autoContinue.message, '继续')
   assert.equal(mutable.reminderMs, 120_000)
 })
-
 

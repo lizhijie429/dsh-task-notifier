@@ -92,7 +92,10 @@ test('runCommand timeout terminates the helper and reports timedOut', async () =
   const result = await runCommand(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { timeoutMs: 300 })
   assert.equal(result.timedOut, true)
   assert.equal(result.code, null)
-  assert.ok(Date.now() - started < 5000, 'the timeout must not wait for the helper')
+  // The helper would run 30 s, so finishing under 20 s proves the kill did not
+  // wait for it; the bound is loose enough for a loaded machine to schedule the
+  // kill and the spawn of node.exe without turning this into a timing test.
+  assert.ok(Date.now() - started < 20_000, 'the timeout must not wait for the helper')
 })
 
 test('linux channel passes the configured application name', async () => {

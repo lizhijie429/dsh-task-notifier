@@ -224,6 +224,53 @@ test('a provider model-request failure without retries continues', async () => {
   assert.equal(calls.length, 1)
 })
 
+test('the DSH 0.3 malformed-response, stream-closed and tool-argument codes continue', async () => {
+  for (const code of ['MALFORMED_RESPONSE', 'STREAM_CLOSED', 'INVALID_TOOL_ARGUMENTS']) {
+    const { agent, calls } = makeAgent()
+    const harness = makeObserver({ agent })
+    harness.session = makeSession()
+    const { notifications } = await driveFailure(harness, {
+      turn: 1,
+      retries: [],
+      code,
+      message: 'provider response broke',
+    })
+    assert.match(notifications[0].body, /已排队「继续」（1\/3）/, `${code} queues a continuation`)
+    await goIdle(harness)
+    assert.equal(calls.length, 1, `${code} sends one continuation`)
+  }
+})
+
+test('a transient provider HTTP status continues', async () => {
+  const { agent, calls } = makeAgent()
+  const harness = makeObserver({ agent })
+  harness.session = makeSession()
+  const { notifications } = await driveFailure(harness, {
+    turn: 1,
+    retries: [],
+    code: 'HTTP_503',
+    message: '503 Service Unavailable',
+  })
+  assert.match(notifications[0].body, /已排队「继续」（1\/3）/)
+  await goIdle(harness)
+  assert.equal(calls.length, 1)
+})
+
+test('a quota failure is reported without continuing', async () => {
+  const { agent, calls } = makeAgent()
+  const harness = makeObserver({ agent })
+  harness.session = makeSession()
+  const { notifications } = await driveFailure(harness, {
+    turn: 1,
+    retries: [],
+    code: 'QUOTA',
+    message: 'insufficient balance',
+  })
+  assert.match(notifications[0].body, /未自动继续：失败不属于可继续的类型/)
+  await goIdle(harness)
+  assert.equal(calls.length, 0)
+})
+
 test('an unfinished retry budget is not treated as exhausted', async () => {
   const { agent, calls } = makeAgent()
   const harness = makeObserver({

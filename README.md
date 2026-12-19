@@ -1,4 +1,4 @@
-﻿# DSH 任务通知（dsh-task-notifier）
+# DSH 任务通知（dsh-task-notifier）
 
 [![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
 [![release](https://img.shields.io/github/v/release/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
@@ -34,11 +34,11 @@
 
 **兼容性与验证**
 
-- 要求 DSH `>=0.2.1-0 <0.3.0`（已在 `0.2.2-rc.1` 实机验证）；Node.js 要求与 DSH 一致（0.2.2 起为 24.9+）；
-- 152 个单元测试（151 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
+- 要求 DSH `^0.3.0-rc.4`（已在 `0.3.0-rc.4` 实机验证，并覆盖 `rc.1 → rc.4` 的升级指南：`session/event`、`agent/status`、`session/disposed`、`loader/volatile-update`、`ctx.agents`、`webServer.register`/`protocol`、七种 `turn/end` 原因、`approval/*`、`llm/retry`、`SessionHeader.origin`/`delegationDepth`、`agent.followup()`/`agent.inbox`，以及 `settings.section`/`plugins.row.config` 客户端插槽）；插件自身只需 Node.js `>=24.9`，实际运行时以 DSH 宿主为准（DSH 0.2.3 起官方要求 24.22.3+）；
+- 161 个单元测试（160 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
 - `npm test` 与 `npm run market:index` 只在仓库检出中可用：`test/`、`scripts/` 与市场索引/落地页不随 npm 包发布（安装后的包内没有测试脚本；只额外随包提供插件详情页 `docs/DETAIL*.md` 与预览图）；
-- 发布包经 `npm pack` 校验：当前 33 个文件 ≈215 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
-- **图形化设置页**：DSH 设置 → 任务通知，或插件页该行的**配置**按钮；改动写入插件 `state/user-settings.json` 并实时生效（通道/图标/日志路径等挂载期选项除外）。
+- 发布包经 `npm pack` 校验：当前 33 个文件 ≈217 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
+- **图形化设置页**：**DSH 设置 → 任务通知**（绝对路径挂载的推荐入口）；以 bundle 方式安装时，插件页该行还会出现**配置**按钮（`plugins.row.config` 以 `<包名>#<行 id>` 匹配行）；改动写入插件 `state/user-settings.json` 并实时生效（通道/图标/日志路径等挂载期选项除外）。
 - 已收录到自定义插件索引：<https://lizhijie429.github.io/dsh-task-notifier/index.json>。
 
 ## 安装方式
@@ -157,11 +157,12 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 
 ### 自动继续（失败恢复）
 
-- 触发条件：`turn/end` 为 `error`，失败码属于网络/模型请求类（默认 `retryableCodes`），或 `UNKNOWN` 但失败信息呈网络特征；
+- 触发条件：`turn/end` 为 `error`，失败码属于网络/模型请求类（默认 `retryableCodes`，对齐 DSH 0.3.0 的 `LLM_FAILURE_CODES` 与内置重试策略默认码）、临时性的 `HTTP_429`/`HTTP_5xx`，或 `UNKNOWN` 但失败信息呈网络特征；
+- DSH 0.3.0 自身为 `RATE_LIMIT`/`SERVER`/`TIMEOUT`/`TRANSPORT`/`EMPTY_RESPONSE`/`STREAM_CLOSED`/`INVALID_TOOL_ARGUMENTS` 提供了手动「继续」按钮；本插件是自动版本，两者互不冲突（手动按钮不抑制自动继续，自动继续也不会抢占手动操作）；
 - 默认 `requireRetryExhausted: false`：网络/模型失败直接继续；设为 `true` 时仅继续“重试预算耗尽”的失败；
 - 在 `agent/status` 的 `idle` 边通过 `agent.followup()` 入队，延后一个微任务发送，避免客户端把续跑轮次误判为未运行；
 - 预算 `maxAttempts`（默认 3，硬上限 50）、冷却 `cooldownMs`（默认 5 秒）、`providerRetryAfterMs`（>120 秒则跳过）；
-- 以下情况跳过并写调试日志：插件禁用、失败码不可继续、重试未耗尽（严格模式）、次数用尽、Agent 已消失、inbox 有**用户输入**（含 DSH 0.2.2 的 `user-question-reply`）、下一轮已排队、provider 要求等待过久、严格模式缺少轮次上下文。
+- 以下情况跳过并写调试日志：插件禁用、失败码不可继续、重试未耗尽（严格模式）、次数用尽、Agent 已消失、inbox 有**用户输入**（含 DSH 0.3.0 的 `user-question-reply`）、下一轮已排队、provider 要求等待过久、严格模式缺少轮次上下文。
 
 ### 提醒、标题与点击
 
@@ -219,13 +220,13 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 | `autoContinue.cooldownMs` | `5000` | 两次自动继续的最小间隔（0–600000ms） |
 | `autoContinue.requireRetryExhausted` | `false` | `false`：网络/模型失败直接继续；`true`：仅重试预算耗尽时继续 |
 | `autoContinue.respectProviderRetryAfter` | `true` | 遵循 `providerRetryAfterMs`（>120s 跳过） |
-| `autoContinue.retryableCodes` | `EMPTY_RESPONSE,RATE_LIMIT,SERVER,TIMEOUT,TRANSPORT,PI_AI_ERROR,AI_ERROR,PROVIDER,MODEL,OVERLOADED,NETWORK,CONNECTION,ECONNRESET,ECONNREFUSED,ETIMEDOUT,ENOTFOUND,EAI_AGAIN,SOCKET` | 可继续的失败码 |
+| `autoContinue.retryableCodes` | `EMPTY_RESPONSE,INVALID_TOOL_ARGUMENTS,MALFORMED_RESPONSE,STREAM_CLOSED,RATE_LIMIT,SERVER,TIMEOUT,TRANSPORT,PI_AI_ERROR` | 可继续的失败码（大小写不敏感；`HTTP_429`/`HTTP_5xx` 始终可继续，`QUOTA` 需人工处理；0.9.0/0.9.1 的旧默认列表会在加载时自动迁移） |
 
-**配置校验**：非法值逐项回退默认值并告警；未知键（手写 patch 拼写错误）同样告警；告警写入 Host 日志与调试日志的 `config.warning`，并汇总到 `plugin.mounted` 的 `warnings` 字段。
+**配置校验**：非法值逐项回退默认值并告警；未知键（手写 patch 拼写错误）同样告警；告警写入 Host 日志与调试日志的 `config.warning`，并汇总到 `plugin.mounted` 的 `warnings` 字段。0.9.0/0.9.1 写入的默认失败码列表（sidecar 或 patch）会在加载时自动升级为当前默认值并告警；用户自定义过的列表保持原样。
 
 **调试日志**（排障依据）：默认 `<插件目录>/state/task-notifier.log`，JSONL、UTF-8、256KB 轮转；POSIX 权限 `0600`（Windows 继承用户目录 ACL）。日志**保留完整通知标题与正文**，请勿直接公开分享。关键事件包括 `plugin.mounted`、`notification.dispatch/sent/failed`、`auto-continue.*`、`approval.*`、`question.*`、`channel.fallback`、`agent.status`、`observer.error`。
 
-> **图形化设置**：插件声明了 `Config` schema（vendored schemastery/cosmokit，MIT）供 Loader 校验和提供默认值；图形化页面位于 **设置 → 任务通知**（Settings 侧栏）或插件页该行的**配置**按钮，通过插件自带的同源 API 读取/保存到 `state/user-settings.json`。之所以不使用 DSH 原生设置表单：绝对路径挂载的行来自 home patch，DSH 设置服务会拒绝写入（“overridden by a home patch”）。页面保存会立即应用到运行中的插件（通道探测、Windows AUMID、日志文件句柄等挂载期资源除外），「恢复默认」删除 sidecar 后回到 profile patch/默认值。
+> **图形化设置**：插件声明了 `Config` schema（vendored schemastery/cosmokit，MIT）供 Loader 校验和提供默认值；图形化页面位于 **设置 → 任务通知**（Settings 侧栏；绝对路径挂载时这是唯一入口），以 bundle 方式安装时插件页该行的**配置**按钮也会出现，两种入口都通过插件自带的同源 API 读取/保存到 `state/user-settings.json`。之所以不使用 DSH 原生设置表单：绝对路径挂载的行来自 home patch，DSH 设置服务会拒绝写入（“overridden by a home patch”）。页面保存会立即应用到运行中的插件（通道探测、Windows AUMID、日志文件句柄等挂载期资源除外），「恢复默认」删除 sidecar 后回到 profile patch/默认值。
 
 ## 通知通道
 
@@ -253,14 +254,14 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 - **提醒次数有限**：默认每 1 分钟提醒一次、最多 5 次（`reminderMax` 可调）；处理完成后停止；插件在 `approval/asked` 或 `tool/call` 之后才挂载时不会补发该次提醒。
 - **前台提醒依赖系统通知设置**：插件本身不做前台抑制，审批/提问/计划审批在宽限期后始终发送；但 Windows 专注助手/勿扰、macOS 专注模式、Linux 桌面通知守护进程仍可能静音横幅或声音。`actionSound` 可关闭提示音；如需更强的系统级提醒，需在操作系统通知设置中允许 DSH 通知。
 - **子代理**：默认静默；开启 `notifySubagents` 后才会通知，且子代理永不自动继续。
-- **自动继续范围**：只针对网络/模型请求类失败；`AUTH`、无网络特征的 `UNKNOWN`、用户取消等不会继续。严格模式依赖本轮 `llm/retry` 链；热加载后缺少轮次上下文时严格模式会跳过。自动预算保存在内存中，进程重启后重置。
+- **自动继续范围**：只针对网络/模型请求类失败；`AUTH`、`QUOTA`、无网络特征的 `UNKNOWN`、用户取消等不会继续；`HTTP_429`/`HTTP_5xx` 视为临时失败可继续。严格模式依赖本轮 `llm/retry` 链；热加载后缺少轮次上下文时严格模式会跳过。自动预算保存在内存中，进程重启后重置。
 - **语言与标题**：文案仅 `zh`/`en`；`locale: auto` 只读取 Host 环境变量，不读取单个 Web 客户端的语言设置。标题短标签最多 12 字符，超出以 `…` 截断。
 - **通道探测边界**：只确认系统命令存在，无法校验系统通知权限、桌面通知守护进程是否真的在运行。
 - **图形化设置页的实时范围**：保存写入 `state/user-settings.json` 并立即应用到运行中的插件，优先级高于 profile patch；通知通道探测、Windows AUMID 注册、日志文件句柄在挂载时确定，修改 `channel`/`windowsAppId`/`windowsAppName`/`logFile` 后需重载插件。点击「恢复默认」会删除 sidecar，回到 profile patch/默认值。
 - **配置文件优先级**：`state/user-settings.json` 覆盖 profile patch；如果你在 patch 里改了配置但页面仍显示旧值，请在设置页恢复默认或删除该文件。
 - **AUMID 清理**：卸载插件不会自动删除 `HKCU\Software\Classes\AppUserModelId\DSH.TaskNotifier`，需要时可手动删除。
 - **代码更新需重启**：运行中的桌面端不会热重载已加载的 ESM 模块；升级插件后重启一次 DeepSeek Harness。
-- **版本范围**：要求 DSH `>=0.2.1-0 <0.3.0`；DSH 0.3 及以上需要先升级插件版本。
+- **版本范围**：要求 DSH `^0.3.0-rc.4`（实测 0.3.0-rc.4，并复验了 rc.1–rc.4 之间的接口变化）；DSH 0.4 及以上的版本未经实测，验证后再放宽范围。
 
 
 ## 收录声明

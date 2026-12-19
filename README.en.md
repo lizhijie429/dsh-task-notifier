@@ -1,4 +1,4 @@
-﻿# DSH Task Notifier (dsh-task-notifier)
+# DSH Task Notifier (dsh-task-notifier)
 
 [![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
 [![release](https://img.shields.io/github/v/release/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
@@ -34,11 +34,11 @@
 
 **Compatibility and verification**
 
-- Requires DSH `>=0.2.1-0 <0.3.0` (verified on `0.2.2-rc.1`); the Node.js requirement matches DSH (24.9+ since 0.2.2);
-- 152 unit tests (151 pass + the POSIX file-permission case is skipped on Windows); CI covers Ubuntu / Windows / macOS;
+- Requires DSH `^0.3.0-rc.4` (verified on `0.3.0-rc.4`, including the `rc.1 → rc.4` upgrade guides: `session/event`, `agent/status`, `session/disposed`, `loader/volatile-update`, `ctx.agents`, `webServer.register`/`protocol`, all seven `turn/end` reasons, `approval/*`, `llm/retry`, `SessionHeader.origin`/`delegationDepth`, `agent.followup()`/`agent.inbox`, and the `settings.section`/`plugins.row.config` client slots); the plugin itself needs only Node.js `>=24.9`, while the effective runtime is DSH's host (DSH requires 24.22.3+ since 0.2.3);
+- 161 unit tests (160 pass + the POSIX file-permission case is skipped on Windows); CI covers Ubuntu / Windows / macOS;
 - `npm test` and `npm run market:index` exist only in a repository checkout: `test/`, `scripts/` and the market index/landing page are not published in the npm package (the installed package ships no test scripts, just the plugin detail doc `docs/DETAIL*.md` and its preview image);
-- The published payload is verified with `npm pack`: currently 33 files ≈215 KB with zero runtime dependencies; every runtime resource (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`) plus the plugin detail doc (`docs/DETAIL*.md`, `docs/preview.svg`) is included, while `state/`, `test/`, `scripts/`, `tmp/`, the market index JSON and the landing page are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
-- **Graphical settings page**: DSH Settings → Task Notifier, or the plugin row's **Configure** button. Changes write to the plugin's `state/user-settings.json` and apply live (except mount-scoped options such as channel/icon/log path).
+- The published payload is verified with `npm pack`: currently 33 files ≈217 KB with zero runtime dependencies; every runtime resource (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`) plus the plugin detail doc (`docs/DETAIL*.md`, `docs/preview.svg`) is included, while `state/`, `test/`, `scripts/`, `tmp/`, the market index JSON and the landing page are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
+- **Graphical settings page**: **DSH Settings → Task Notifier** (the entry point that always exists for an absolute-path mount); a bundle installation also shows a **Configure** button on the plugin row (`plugins.row.config` matches a row as `<package>#<row id>`). Changes write to the plugin's `state/user-settings.json` and apply live (except mount-scoped options such as channel/icon/log path).
 - Listed in the custom plugin index: <https://lizhijie429.github.io/dsh-task-notifier/index.json>.
 
 ## Installation
@@ -84,7 +84,7 @@ The `desktop` profile is owned by the Electron app, so `dsh plugin` and similar 
 - `name` must be an **absolute path** (or a `file://` URL); a package name works when the package is already a profile dependency;
 - The `desktop` profile supports live patch reload; if the plugin does not mount, restart DeepSeek Harness once;
 - Verify: `state/task-notifier.log` in the plugin directory shows `plugin.mounted` with `agentsAvailable: true`;
-- **Graphical configuration**: once mounted, open **DSH Settings → Task Notifier**, or use the plugin row's **Configure** button. The page saves through the plugin's same-origin settings API to `state/user-settings.json` (over the profile patch), with no YAML editing.
+- **Graphical configuration**: once mounted, open **DSH Settings → Task Notifier** (an absolute-path row has no Configure button in the plugin manager; a bundle installation adds one). The page saves through the plugin's same-origin settings API to `state/user-settings.json` (over the profile patch), with no YAML editing.
 
 ### Option 2: install as a plugin package in a regular profile (web / headless / custom)
 
@@ -157,11 +157,12 @@ One notification per `turn` terminal state (multi-step tool calls do not spam):
 
 ### Auto-continue (failure recovery)
 
-- Trigger: `turn/end` with `error` whose code is a network/model-request code (default `retryableCodes`), or `UNKNOWN` with a network-shaped message;
+- Trigger: `turn/end` with `error` whose code is a network/model-request code (default `retryableCodes`, aligned with DSH 0.3.0's `LLM_FAILURE_CODES` and the built-in retry policy defaults), a transient `HTTP_429`/`HTTP_5xx` status, or `UNKNOWN` with a network-shaped message;
+- DSH 0.3.0 itself offers a manual continue button for `RATE_LIMIT`/`SERVER`/`TIMEOUT`/`TRANSPORT`/`EMPTY_RESPONSE`/`STREAM_CLOSED`/`INVALID_TOOL_ARGUMENTS`; this plugin is the automatic counterpart, and the two do not conflict (a manual retry does not suppress automatic continuation, and automatic continuation does not steal a manual action);
 - Default `requireRetryExhausted: false` continues transient failures immediately; `true` only continues exhausted retry budgets;
 - The prompt is admitted on the `agent/status` `idle` edge via `agent.followup()`, deferred by one microtask so clients do not see the continuation turn as “not running”;
 - Budget `maxAttempts` (default 3, hard cap 50), cooldown `cooldownMs` (default 5 s), `providerRetryAfterMs` (>120 s skips);
-- Skipped (and logged) when: disabled, code not continuable, strict mode not exhausted, attempts used up, agent gone, inbox already holds **human input** (including DSH 0.2.2's `user-question-reply`), a next turn is queued, the provider asks to wait too long, or strict mode has no turn context.
+- Skipped (and logged) when: disabled, code not continuable, strict mode not exhausted, attempts used up, agent gone, inbox already holds **human input** (including DSH 0.3.0's `user-question-reply`), a next turn is queued, the provider asks to wait too long, or strict mode has no turn context.
 
 ### Reminders, titles and clicks
 
@@ -219,13 +220,13 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 | `autoContinue.cooldownMs` | `5000` | Minimum spacing between continuations (0–600000 ms) |
 | `autoContinue.requireRetryExhausted` | `false` | `false`: continue network/model failures directly; `true`: only exhausted retry budgets |
 | `autoContinue.respectProviderRetryAfter` | `true` | Honor `providerRetryAfterMs` (>120 s skips) |
-| `autoContinue.retryableCodes` | `EMPTY_RESPONSE,RATE_LIMIT,SERVER,TIMEOUT,TRANSPORT,PI_AI_ERROR,AI_ERROR,PROVIDER,MODEL,OVERLOADED,NETWORK,CONNECTION,ECONNRESET,ECONNREFUSED,ETIMEDOUT,ENOTFOUND,EAI_AGAIN,SOCKET` | Failure codes eligible for continuation |
+| `autoContinue.retryableCodes` | `EMPTY_RESPONSE,INVALID_TOOL_ARGUMENTS,MALFORMED_RESPONSE,STREAM_CLOSED,RATE_LIMIT,SERVER,TIMEOUT,TRANSPORT,PI_AI_ERROR` | Codes eligible for continuation (case-insensitive; `HTTP_429`/`HTTP_5xx` always continue, `QUOTA` needs the user; the 0.9.0/0.9.1 default list is migrated on load) |
 
-**Validation**: invalid values fall back to defaults with a warning; unknown keys (typos in a hand-written patch) are reported too. Warnings go to the Host log and to the debug log as `config.warning`, and are summarized in `plugin.mounted`'s `warnings`.
+**Validation**: invalid values fall back to defaults with a warning; unknown keys (typos in a hand-written patch) are reported too. Warnings go to the Host log and to the debug log as `config.warning`, and are summarized in `plugin.mounted`'s `warnings`. The default failure-code list written by 0.9.0/0.9.1 (sidecar or patch) is upgraded on load with a warning; a customized list is left untouched.
 
 **Debug log** (the troubleshooting record): default `<plugin dir>/state/task-notifier.log`, JSONL, UTF-8, 256 KB rotation; POSIX mode `0600` (Windows inherits the user-profile ACL). It **keeps the complete notification titles and bodies**; redact before sharing. Key events: `plugin.mounted`, `notification.dispatch/sent/failed`, `auto-continue.*`, `approval.*`, `question.*`, `channel.fallback`, `agent.status`, `observer.error`.
 
-> **Graphical settings**: the plugin declares a `Config` schema (vendored schemastery/cosmokit, MIT) for loader validation and defaults; the page lives at **Settings → Task Notifier** (Settings sidebar) or the plugin row's **Configure** button, and uses the plugin's same-origin API to read/write `state/user-settings.json`. It deliberately does not use DSH's native settings form: an absolute-path row comes from a home patch, and DSH's settings service rejects writes for such rows (“overridden by a home patch”). Saving applies immediately to the running plugin (except mount-scoped resources such as the channel probe, Windows AUMID and log-file handle); **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
+> **Graphical settings**: the plugin declares a `Config` schema (vendored schemastery/cosmokit, MIT) for loader validation and defaults; the page lives at **Settings → Task Notifier** (the only entry point for an absolute-path mount), and a bundle installation also exposes it through the plugin row's **Configure** button; both use the plugin's same-origin API to read/write `state/user-settings.json`. It deliberately does not use DSH's native settings form: an absolute-path row comes from a home patch, and DSH's settings service rejects writes for such rows (“overridden by a home patch”). Saving applies immediately to the running plugin (except mount-scoped resources such as the channel probe, Windows AUMID and log-file handle); **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
 
 ## Notification channels
 
@@ -253,14 +254,14 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 - **Limited reminders**: 1-minute interval and at most 5 reminders by default (`reminderMax` is configurable), stopping on resolution; an approval/question recorded before the plugin mounted is not retroactively announced.
 - **Foreground alerts depend on OS notification settings**: the plugin never suppresses notifications based on focus, so approvals/questions/plan reviews always fire after the grace window; however Windows Focus Assist / Do Not Disturb, macOS Focus, or a missing Linux notification daemon can still mute banners or sounds. `actionSound` can mute the sound; for stronger system-level alerts allow DSH notifications in the OS settings.
 - **Sub-agents**: silent by default; enable `notifySubagents` to receive them. Sub-agents never auto-continue.
-- **Auto-continue scope**: only network/model-request failures; `AUTH`, non-network `UNKNOWN` and user aborts never continue. Strict mode depends on the turn's `llm/retry` chain; after a hot reload without turn context strict mode skips. The budget lives in memory and resets when the process restarts.
+- **Auto-continue scope**: only network/model-request failures; `AUTH`, `QUOTA`, non-network `UNKNOWN` and user aborts never continue; `HTTP_429`/`HTTP_5xx` count as transient. Strict mode depends on the turn's `llm/retry` chain; after a hot reload without turn context strict mode skips. The budget lives in memory and resets when the process restarts.
 - **Language and titles**: copy supports `zh`/`en`; `locale: auto` reads host environment variables only, not a per-client Web language setting. The short title label is capped at 12 characters (truncated with `…`).
 - **Channel probing boundaries**: only checks that the OS helper exists; it cannot verify notification permissions or that a desktop notification daemon is actually running.
 - **Live settings scope**: saving writes `state/user-settings.json` and applies immediately to the running plugin, over the profile patch; the notification-channel probe, Windows AUMID registration and log-file handle are fixed at mount, so changing `channel`/`windowsAppId`/`windowsAppName`/`logFile` needs a plugin reload. **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
 - **Configuration precedence**: `state/user-settings.json` overrides the profile patch; if you changed the patch but the page still shows old values, use Restore defaults or delete that file.
 - **AUMID cleanup**: uninstalling the plugin does not remove `HKCU\Software\Classes\AppUserModelId\DSH.TaskNotifier`; delete it manually if needed.
 - **Restart for code changes**: the running desktop app does not hot-reload loaded ESM modules; restart DeepSeek Harness after upgrading.
-- **Version range**: requires DSH `>=0.2.1-0 <0.3.0`; DSH 0.3+ needs a plugin release first.
+- **Version range**: requires DSH `^0.3.0-rc.4` (verified on 0.3.0-rc.4, with the rc.1–rc.4 interface delta re-checked); DSH 0.4 and later are untested, so verify first and then widen the range.
 
 
 ## Listing authorization

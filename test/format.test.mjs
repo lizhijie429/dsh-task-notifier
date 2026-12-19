@@ -7,6 +7,7 @@ import {
   formatDuration,
   isNetworkFailureMessage,
   isRetryExhaustedFailure,
+  isRetryableHttpCode,
   messageText,
   phaseForReason,
   reasonKind,
@@ -78,6 +79,35 @@ test('isRetryExhaustedFailure ignores non-retryable codes and always mode', () =
     }),
     false,
   )
+})
+
+test('isRetryExhaustedFailure treats transient HTTP statuses as retryable', () => {
+  assert.equal(
+    isRetryExhaustedFailure({
+      turnEvents: [{ type: 'llm/retry', data: { mode: 'normal', retry: 3, maxRetries: 3 } }],
+      failure: { code: 'HTTP_503' },
+      retryableCodes: RETRYABLE,
+    }),
+    true,
+  )
+  assert.equal(
+    isRetryExhaustedFailure({
+      turnEvents: [],
+      failure: { code: 'HTTP_400' },
+      retryableCodes: RETRYABLE,
+    }),
+    false,
+  )
+})
+
+test('isRetryableHttpCode accepts only the transient provider statuses', () => {
+  assert.equal(isRetryableHttpCode('HTTP_429'), true)
+  assert.equal(isRetryableHttpCode('http_503'), true)
+  assert.equal(isRetryableHttpCode('HTTP_500'), true)
+  assert.equal(isRetryableHttpCode('HTTP_400'), false)
+  assert.equal(isRetryableHttpCode('HTTP_404'), false)
+  assert.equal(isRetryableHttpCode('SERVER'), false)
+  assert.equal(isRetryableHttpCode(undefined), false)
 })
 
 test('buildNotification renders completion with duration, steps and preview', () => {

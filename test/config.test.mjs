@@ -81,23 +81,14 @@ test('invalid values fall back to defaults and report warnings', () => {
   assert.equal(config.autoContinue.maxAttempts, 3)
   assert.deepEqual(config.autoContinue.retryableCodes, [
     'EMPTY_RESPONSE',
+    'INVALID_TOOL_ARGUMENTS',
+    'MALFORMED_RESPONSE',
+    'STREAM_CLOSED',
     'RATE_LIMIT',
     'SERVER',
     'TIMEOUT',
     'TRANSPORT',
     'PI_AI_ERROR',
-    'AI_ERROR',
-    'PROVIDER',
-    'MODEL',
-    'OVERLOADED',
-    'NETWORK',
-    'CONNECTION',
-    'ECONNRESET',
-    'ECONNREFUSED',
-    'ETIMEDOUT',
-    'ENOTFOUND',
-    'EAI_AGAIN',
-    'SOCKET',
   ])
   assert.equal(config.logFile, false)
   assert.ok(warnings.length >= 4)
@@ -106,6 +97,89 @@ test('invalid values fall back to defaults and report warnings', () => {
 test('retryable code lists accept comma-separated strings and normalize case', () => {
   const { config } = normalizeConfig({ autoContinue: { retryableCodes: 'server, timeout' } }, '/p')
   assert.deepEqual(config.autoContinue.retryableCodes, ['SERVER', 'TIMEOUT'])
+})
+
+// The list 0.9.0 persisted into `state/user-settings.json` and hand-written
+// profile patches; the DSH codes it names were replaced by the 0.2.2 taxonomy.
+const LEGACY_DEFAULT_CODES = [
+  'EMPTY_RESPONSE',
+  'RATE_LIMIT',
+  'SERVER',
+  'TIMEOUT',
+  'TRANSPORT',
+  'PI_AI_ERROR',
+  'AI_ERROR',
+  'PROVIDER',
+  'MODEL',
+  'OVERLOADED',
+  'NETWORK',
+  'CONNECTION',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'SOCKET',
+]
+
+test('the pre-0.9.1 default code list is upgraded on load', () => {
+  const { config, warnings } = normalizeConfig(
+    { autoContinue: { retryableCodes: [...LEGACY_DEFAULT_CODES].reverse() } },
+    '/p',
+  )
+  assert.deepEqual(config.autoContinue.retryableCodes, [
+    'EMPTY_RESPONSE',
+    'INVALID_TOOL_ARGUMENTS',
+    'MALFORMED_RESPONSE',
+    'STREAM_CLOSED',
+    'RATE_LIMIT',
+    'SERVER',
+    'TIMEOUT',
+    'TRANSPORT',
+    'PI_AI_ERROR',
+  ])
+  assert.ok(warnings.some((warning) => warning.includes('pre-0.9.1')))
+})
+
+// The list 0.9.1 persisted; DSH 0.3 added INVALID_TOOL_ARGUMENTS as a default
+// transient code, so the 0.9.1 default is upgraded too.
+const LEGACY_0_9_1_CODES = [
+  'EMPTY_RESPONSE',
+  'MALFORMED_RESPONSE',
+  'STREAM_CLOSED',
+  'RATE_LIMIT',
+  'SERVER',
+  'TIMEOUT',
+  'TRANSPORT',
+  'PI_AI_ERROR',
+]
+
+test('the 0.9.1 default code list gains the DSH 0.3 codes on load', () => {
+  const { config, warnings } = normalizeConfig(
+    { autoContinue: { retryableCodes: [...LEGACY_0_9_1_CODES].reverse() } },
+    '/p',
+  )
+  assert.deepEqual(config.autoContinue.retryableCodes, [
+    'EMPTY_RESPONSE',
+    'INVALID_TOOL_ARGUMENTS',
+    'MALFORMED_RESPONSE',
+    'STREAM_CLOSED',
+    'RATE_LIMIT',
+    'SERVER',
+    'TIMEOUT',
+    'TRANSPORT',
+    'PI_AI_ERROR',
+  ])
+  assert.ok(warnings.some((warning) => warning.includes('the 0.9.1 defaults')))
+})
+
+test('a customized code list is respected as-is', () => {
+  const { config, warnings } = normalizeConfig(
+    { autoContinue: { retryableCodes: ['stream_closed', 'server'] } },
+    '/p',
+  )
+  assert.deepEqual(config.autoContinue.retryableCodes, ['STREAM_CLOSED', 'SERVER'])
+  assert.deepEqual(warnings, [])
 })
 
 test('normalized config is frozen', () => {

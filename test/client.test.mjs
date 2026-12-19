@@ -88,6 +88,16 @@ test('client bundle registers the settings section and row config page', () => {
   assert.equal(localeRegistrations[0].ns, 'task-notifier.settings')
   assert.ok(localeRegistrations[0].dictionaries.zh.nav)
   assert.ok(localeRegistrations[0].dictionaries.en.nav)
+  // DSH's locale service stores a flat `key -> string` map: the nested copy
+  // must reach it as dotted keys, otherwise every nested lookup returns the key.
+  assert.equal(localeRegistrations[0].dictionaries.zh['sections.notifications'], '任务通知')
+  assert.equal(localeRegistrations[0].dictionaries.en['sections.notifications'], 'Task notifications')
+  assert.equal(localeRegistrations[0].dictionaries.zh['fields.autoContinue.enabled'], '启用自动继续')
+  assert.equal(
+    localeRegistrations[0].dictionaries.zh['options.localeAuto'],
+    '跟随 Host',
+    'flat keys whose name contains a dot survive flattening',
+  )
 
   const section = slotRegistrations.find((entry) => entry.options.name === 'settings.section')
   assert.ok(section, 'Settings section is registered')
