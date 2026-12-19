@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.12.0 — 2026-12-19
+
+- **Settings cards now stack one per row**: the card grid moved from two columns to a single column. The DSH settings panel gives the page roughly 580px while the viewport stays wide, so the old `max-width: 860px` media query never fired and every card stayed at about 280px — with a 260px control beside it, each label column collapsed to one character per line.
+- **The two rows that carry an explanation now show it in a label tooltip**: “Retryable failure codes” and “Log file path” replaced their hint line under the control with an info icon after the label; hovering the icon opens a dark Element Plus-style bubble (rounded corners, arrow, fade-up, 280px max width) and the rows are shorter without the extra line. The hint text stays in the DOM, so the control's `aria-describedby` still resolves for screen readers.
+- **Tests**: 169 tests (168 pass + 1 POSIX skip); the rendered-form test now also asserts the tooltip markup and its `aria-describedby` link.
+
 ## 0.11.1 — 2026-12-19
 
 - **New plugin icon in the official DSH artwork language**: plugin rows, the details page and the marketplace card now use `assets/plugin-icon.svg` — a 36×36 canvas with a short light-blue→deep-blue gradient, white detail and one teal accent, and no drawn background (Plugin Manager draws the rounded tile). The previous row icon was a copy of the DSH app icon, which made the row read as a DSH logo rather than as this plugin's mark.

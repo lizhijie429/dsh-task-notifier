@@ -122,6 +122,17 @@ test('settings page styles use only published DSH alias theme tokens', () => {
   assert.equal(source.includes('--dsh-'), false)
 })
 
+test('the settings cards stack one block per row inside the narrow settings panel', () => {
+  const source = readFileSync(CLIENT_PATH, 'utf8')
+  const grid = source.match(/\.ntf-grid \{[^}]*\}/)
+  assert.ok(grid, 'the page must ship its card-grid rule')
+  // The settings panel gives the page roughly 580px while the viewport stays
+  // wide, so a width media query never collapses the grid: two columns squeezed
+  // every label column down to a vertical string of single characters.
+  assert.match(grid[0], /grid-template-columns: minmax\(0, 1fr\)/)
+  assert.equal(grid[0].includes('repeat(2'), false)
+})
+
 test('the page reports changes against the loaded snapshot', () => {
   const { exported } = loadClientBundle()
   const { toDraft, countChanges, same } = exported.__settings
@@ -219,4 +230,7 @@ test('the ready page renders the grouped cards and every control', () => {
   assert.match(rendered, /"value":"1500"/)
   assert.match(rendered, /"min":0/)
   assert.equal((rendered.match(/"className":"ntf-card"/g) ?? []).length >= 6, true)
+  // Rows that carry an explanation show a label tooltip instead of a hint line.
+  assert.match(rendered, /"className":"ntf-tip","id":"task-notifier-logFile-hint"/)
+  assert.match(rendered, /"aria-describedby":"task-notifier-logFile-hint"/)
 })
