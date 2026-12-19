@@ -11,8 +11,9 @@
  *
  * The host half has no dependencies beyond Node built-ins (the browser settings
  * half and the vendored Config schema live beside it and are only loaded by the
- * matching DSH subsystems), so it can be mounted from a profile patch by
- * absolute path without a build step.
+ * matching DSH subsystems), so it installs from npm without a build step. Mutable
+ * state (settings sidecar, debug log) lives in the user-level state directory,
+ * never inside the package: an update replaces the package directory.
  *
  * @module dsh-task-notifier
  */
@@ -21,6 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { cloneConfig, normalizeConfig, unwrapConfig } from './lib/config.mjs'
 import { registerConfigApi } from './lib/config-api.mjs'
 import { createFileLog } from './lib/file-log.mjs'
+import { resolveStateDir } from './lib/state-dir.mjs'
 import { mergeUserSettings, readUserSettings, deleteUserSettings, writeUserSettings } from './lib/user-settings.mjs'
 import { createNotifier, resolveChannel, resolveEffectiveChannel } from './lib/notify.mjs'
 import { TaskObserver } from './lib/observer.mjs'
@@ -71,12 +73,15 @@ export function apply(ctx, rawConfig) {
     return
   }
 
+  // Settings and the debug log must survive `pnpm`/`npm` updating the package,
+  // so they live under the DSH home instead of the installed plugin directory.
+  const stateDir = resolveStateDir()
   const baseRaw = unwrapConfig(rawConfig)
-  const initialUserSettings = readUserSettings(PLUGIN_DIR, (message) => log('warn', message))
+  const initialUserSettings = readUserSettings(stateDir, (message) => log('warn', message))
   let revision = 0
   const { config: normalizedConfig, warnings } = normalizeConfig(
     mergeUserSettings(baseRaw, initialUserSettings),
-    PLUGIN_DIR,
+    stateDir,
   )
   // The settings service edits `.volatile()` fields without remounting the
   // plugin. Keep one mutable snapshot that the file log, notifier and observer
@@ -159,9 +164,9 @@ export function apply(ctx, rawConfig) {
     try {
       const merged = mergeUserSettings(
         unwrapConfig(rawConfig),
-        readUserSettings(PLUGIN_DIR, (message) => log('warn', message)),
+        readUserSettings(stateDir, (message) => log('warn', message)),
       )
-      const next = normalizeConfig(merged, PLUGIN_DIR)
+      const next = normalizeConfig(merged, stateDir)
       Object.assign(config, cloneConfig(next.config))
       revision += 1
       for (const warning of next.warnings) {
@@ -194,14 +199,14 @@ export function apply(ctx, rawConfig) {
     }
   }
 
-  // Graphical settings API. DSH's settings service rejects writes for rows
-  // inserted by a home patch (the recommended absolute-path install), so the
-  // page saves into the plugin's own user-settings sidecar and this handler
-  // applies the validated config to the shared runtime snapshot.
+  // Graphical settings API. The page edits this plugin's own volatile config,
+  // which DSH's settings service does not own, so it saves into the user-level
+  // settings sidecar and this handler applies the validated config to the
+  // shared runtime snapshot.
   const publicConfig = () => cloneConfig(config)
   const saveUserConfig = (raw) => {
-    const next = normalizeConfig(mergeUserSettings(baseRaw, raw), PLUGIN_DIR)
-    writeUserSettings(PLUGIN_DIR, next.config)
+    const next = normalizeConfig(mergeUserSettings(baseRaw, raw), stateDir)
+    writeUserSettings(stateDir, next.config)
     Object.assign(config, cloneConfig(next.config))
     revision += 1
     for (const warning of next.warnings) {
@@ -212,8 +217,8 @@ export function apply(ctx, rawConfig) {
     return { config: publicConfig(), revision }
   }
   const resetUserConfig = () => {
-    deleteUserSettings(PLUGIN_DIR)
-    const next = normalizeConfig(baseRaw, PLUGIN_DIR)
+    deleteUserSettings(stateDir)
+    const next = normalizeConfig(baseRaw, stateDir)
     Object.assign(config, cloneConfig(next.config))
     revision += 1
     fileLog('settings.reset', { config: sanitizedConfig(config) })
@@ -233,6 +238,7 @@ export function apply(ctx, rawConfig) {
     pid: process.pid,
     node: process.version,
     platform: process.platform,
+    stateDir,
     channel: notifier.channel,
     channelRequested: requestedChannel,
     channelFallback: effectiveChannel !== requestedChannel,

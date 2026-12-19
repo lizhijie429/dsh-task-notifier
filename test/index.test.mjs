@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { apply } from '../index.mjs'
 
 const MOUNT_KEY = Symbol.for('dsh-task-notifier.mount')
+
+// Mounting resolves the user-level state directory; point it at a throwaway home
+// so the suite never reads or writes the developer's real `~/.dsh`.
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'task-notifier-index-'))
 
 function makeCtx() {
   const cleanups = []

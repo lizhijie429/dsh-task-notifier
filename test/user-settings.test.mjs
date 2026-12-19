@@ -11,16 +11,17 @@ import {
   writeUserSettings,
 } from '../lib/user-settings.mjs'
 
-function tempPluginDir() {
+function tempStateDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'task-notifier-settings-'))
 }
 
 test('user settings round-trip and take precedence over profile config', () => {
-  const dir = tempPluginDir()
+  const dir = tempStateDir()
   try {
     assert.deepEqual(readUserSettings(dir), {})
     writeUserSettings(dir, { reminderMs: 120000, autoContinue: { enabled: false } })
     const file = userSettingsPath(dir)
+    assert.equal(file, path.join(dir, 'user-settings.json'), 'the sidecar sits in the user state dir itself')
     assert.ok(fs.existsSync(file))
     const stored = JSON.parse(fs.readFileSync(file, 'utf8'))
     assert.equal(stored.reminderMs, 120000)
@@ -38,10 +39,9 @@ test('user settings round-trip and take precedence over profile config', () => {
 })
 
 test('malformed user settings are ignored with a warning', () => {
-  const dir = tempPluginDir()
+  const dir = tempStateDir()
   const warnings = []
   try {
-    fs.mkdirSync(path.join(dir, 'state'), { recursive: true })
     fs.writeFileSync(userSettingsPath(dir), '{ not json', 'utf8')
     assert.deepEqual(readUserSettings(dir, (message) => warnings.push(message)), {})
     assert.equal(warnings.length, 1)

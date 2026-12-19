@@ -35,93 +35,84 @@
 **兼容性与验证**
 
 - 要求 DSH `^0.3.0-rc.4`（已在 `0.3.0-rc.4` 实机验证，并覆盖 `rc.1 → rc.4` 的升级指南：`session/event`、`agent/status`、`session/disposed`、`loader/volatile-update`、`ctx.agents`、`webServer.register`/`protocol`、七种 `turn/end` 原因、`approval/*`、`llm/retry`、`SessionHeader.origin`/`delegationDepth`、`agent.followup()`/`agent.inbox`，以及 `settings.section`/`plugins.row.config` 客户端插槽）；插件自身只需 Node.js `>=24.9`，实际运行时以 DSH 宿主为准（DSH 0.2.3 起官方要求 24.22.3+）；
-- 161 个单元测试（160 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
+- 164 个单元测试（163 通过 + 1 个 POSIX 文件权限用例在 Windows 跳过），CI 覆盖 Ubuntu / Windows / macOS；
 - `npm test` 与 `npm run market:index` 只在仓库检出中可用：`test/`、`scripts/` 与市场索引/落地页不随 npm 包发布（安装后的包内没有测试脚本；只额外随包提供插件详情页 `docs/DETAIL*.md` 与预览图）；
-- 发布包经 `npm pack` 校验：当前 33 个文件 ≈217 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
-- **图形化设置页**：**DSH 设置 → 任务通知**（绝对路径挂载的推荐入口）；以 bundle 方式安装时，插件页该行还会出现**配置**按钮（`plugins.row.config` 以 `<包名>#<行 id>` 匹配行）；改动写入插件 `state/user-settings.json` 并实时生效（通道/图标/日志路径等挂载期选项除外）。
+- 发布包经 `npm pack` 校验：当前 34 个文件 ≈230 KB、零运行时依赖；`assets/`、`locale/`、`vendor/`、`lib/win-toast.ps1` 与插件详情页（`docs/DETAIL*.md`、`docs/preview.svg`）全部在包内，`state/`、`test/`、`scripts/`、`tmp/`、市场索引 JSON 与落地页均不入包；`npm publish` 会先由 `prepublishOnly` 自动运行 `npm test`；
+- **图形化设置页**：以 bundle 方式安装后，**DSH 设置 → 任务通知** 与插件页该行的**配置**按钮（`plugins.row.config` 以 `<包名>#<行 id>` 匹配行）都可打开；改动写入用户级状态目录 `~/.dsh/task-notifier/user-settings.json`（`$DSH_HOME` 可改根目录）并实时生效（通道/图标/日志路径等挂载期选项除外），更新插件包不会丢失。
 - 已收录到自定义插件索引：<https://lizhijie429.github.io/dsh-task-notifier/index.json>。
 
 ## 安装方式
 
-### 方式一：直接挂载到 `desktop` profile（当前桌面端推荐）
+> **唯一受支持的来源是 npm 包。** 插件包里的 `dsh.bundle.patch` 自带默认配置和 `task-notifier` 行，安装后不需要任何 profile patch。**不要**把插件目录用绝对路径 `insert` 进 `cordis.patch.yml`：那样既依赖本机目录，又会在之后安装 npm 包时留下同 id 的旧行，覆盖掉 bundle 自己插入的行，导致每次更新都停在「启用插件」阶段（见下面的「从旧版手动安装迁移」）。
 
-`desktop` profile 由 Electron 桌面端占用，`dsh plugin` 等 CLI 会拒绝它，因此直接编辑用户补丁层 `$env:USERPROFILE\.dsh\profiles\desktop\cordis.patch.yml`，追加一行（把 `<插件目录>` 换成实际绝对路径）：
+### 安装与更新（桌面端 / Web / headless 通用）
+
+- **桌面端**：**插件页 → 添加插件**，输入 `@lizhijie429/dsh-task-notifier`（或从插件市场点安装）；之后的升级用该行的「更新」按钮。
+- **Web / headless / 自建 profile**：
+
+  ```powershell
+  dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
+  ```
+
+  更新同样用 `add` 指定新版本，或在插件页点「更新」。
+
+- 安装后的代码与默认配置都来自包内：入口 `index.mjs`、`lib/`、`Config` 默认值，以及 `cordis.patch.yml` 声明的 `id: task-notifier` 行。
+- **运行时状态**（设置 + 调试日志）写在用户级目录 `~/.dsh/task-notifier/`；设置 `$DSH_HOME` 时随该根目录变化。更新或重装包不会动它。
+
+### 覆盖配置
+
+需要改默认值时，在 profile 自己的 patch 里按 id 覆盖（**不要新增 `insert` 行**）：
 
 ```yaml
-- insert:
-    - id: task-notifier
-      name: '<插件目录>\index.mjs'
-      config:
-        channel: auto
-        notifyOnStart: false
-        notifyOnComplete: true
-        notifyOnError: true
-        notifyOnAbort: false
-        notifyOnStep: false
-        notifySubagents: false
-        notifyOnApproval: true
-        approvalGraceMs: 1000
-        notifyOnQuestion: true
-        questionGraceMs: 1000
-        locale: zh
-        reminderMs: 60000
-        reminderMax: 5
-        actionSound: true
-        clickUrl: dsh://open
-        titleSessionLabel: true
-        privacyMode: false
-        titlePrefix: DSH
-        maxBodyChars: 240
-        includePreview: false
-        autoContinue:
-          enabled: true
-          message: 继续
-          maxAttempts: 3
-          cooldownMs: 5000
-          requireRetryExhausted: false
+- id: task-notifier
+  config:
+    notifyOnStart: false
+    reminderMs: 120000
 ```
 
-- `name` 必须是**绝对路径**（也支持 `file://` URL）；使用包名时需确保该包已在 profile 依赖中；
-- 保存后 `desktop` profile 默认支持 live 热加载；若未挂载，重启一次 DeepSeek Harness；
-- 验证：插件目录下 `state/task-notifier.log` 出现 `plugin.mounted`，且 `agentsAvailable: true`；
-- **图形化配置**：挂载后打开 **DSH 设置 → 任务通知**，或插件页中该插件的**配置**按钮。页面通过插件自带的同源配置 API 保存到 `state/user-settings.json`（优先于 profile patch），无需手改 YAML。
+`config` 会整体替换该行的默认配置，未写的键由插件默认值补齐。桌面端的 profile patch 位于 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`；也可以直接在插件页/设置页用图形界面改，页面保存的值优先于 patch。
 
-### 方式二：作为插件包安装到普通 profile（web / headless / 自建）
+### 从旧版手动安装迁移（更新失败时先看这里）
+
+0.10.0 及更早的文档推荐把插件目录用**绝对路径**挂到 `desktop` profile。这样装过、后来又装了 npm 包时，profile patch 里会留下一条旧的 `insert` 行（`id: task-notifier`、`name: 'C:\...\index.mjs'`）：
+
+- 合成时它排在 bundle 层之后，于是这一行的模块名被改回本地路径；
+- 本地目录被删掉/移动，或更新替换了包目录后，该文件不存在；
+- 更新流程在「启用插件」阶段重新加载它失败 → 提示「0.10.0 安装失败，重新安装 0.9.0 也未能成功」，回滚同样失败。
+
+处理步骤：
+
+1. 打开 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`，删除整段绝对路径的 `- insert:`（要保留配置就改成上面的 `- id: task-notifier` 覆盖形式）；
+2. 重载 profile（桌面端默认支持热加载，未生效则重启 DSH）；
+3. 再点「更新」；需要时也可以先卸载再从 npm 重装。
+
+自查：插件列表里该行的模块名应为 `@lizhijie429/dsh-task-notifier`；如果显示 `file:///...`，说明还有残留行。
+
+旧版设置文件 `<插件目录>/state/user-settings.json` 不会自动迁移（npm 更新通常会先清掉包目录）；如果它还在，复制到 `~/.dsh/task-notifier/user-settings.json` 即可。
+
+### 临时验证（仅开发调试，不写入任何 profile）
 
 ```powershell
-# 已发布到 npm 时
-dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
-
-# 直接安装 GitHub 仓库（无构建步骤）
-dsh plugin --profile web add "github:lizhijie429/dsh-task-notifier"
-
-# 从本地目录安装
-dsh plugin --profile web add "file:$env:USERPROFILE\.dsh\plugins\dsh-task-notifier"
-```
-
-`package.json` 的 `dsh.bundle.patch` 会加载 `cordis.patch.yml` 中的默认配置（id 为 `task-notifier`）；需要覆盖时在 profile 自己的 patch 中按同一 id 写 `config`。
-
-### 方式三：临时验证（不改任何 profile）
-
-```powershell
-$pluginDir = "$env:USERPROFILE\.dsh\plugins\dsh-task-notifier"
+$pluginDir = 'D:\src\dsh-task-notifier'   # 换成仓库检出路径；仅用于本次调试
 $patch = @"
 - insert:
     - id: task-notifier
       name: '$pluginDir\index.mjs'
       config:
         channel: log
-        logFile: '$pluginDir\state\e2e.log'
-        autoContinue: { enabled: true, message: 继续, maxAttempts: 2, cooldownMs: 0 }
+        logFile: '$pluginDir\logs\e2e.log'
 "@
 Set-Content -Path "$env:TEMP\task-notifier.patch.yml" -Value $patch -Encoding UTF8
 dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要调用工具。"
 ```
 
+> 这条只用于一次性的 `--patch` 调试，**不要**写进任何 profile 的 `cordis.patch.yml`；正式使用一律从 npm 安装。
+
 ### 升级与卸载
 
-- 升级：替换插件目录内容（或重新安装同一包）后重启 DeepSeek Harness；ESM 代码不会被热重载；
-- 卸载：删除 profile patch 中对应行（bundle 安装则卸载包）并重启；Windows 的 `DSH.TaskNotifier` AUMID 注册项会保留，可按需手动清理。
+- **升级**：插件页「更新」，或 `dsh plugin --profile <p> add "@lizhijie429/dsh-task-notifier@<version>"`；
+- **卸载**：插件页卸载或 `dsh plugin --profile <p> remove @lizhijie429/dsh-task-notifier`；如果曾在 profile patch 里写过 `- id: task-notifier` 覆盖，一并删掉；
+- **状态目录**：`~/.dsh/task-notifier/`（设置、日志）不随卸载删除，需要时手动删除；Windows 的 `DSH.TaskNotifier` AUMID 注册项会保留，可按需清理。
 
 ## 通知场景
 
@@ -213,7 +204,7 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 | `windowsAppName` | `DSH` | Windows Toast 显示的应用名 |
 | `maxBodyChars` | `240` | 正文裁剪长度（60–2000） |
 | `includePreview` | `false` | 是否附模型输出预览（锁屏隐私） |
-| `logFile` | `<插件目录>/state/task-notifier.log` | JSONL 调试日志；相对路径按插件目录解析；256KB 轮转为 `.1` |
+| `logFile` | `<用户状态目录>/task-notifier.log` | JSONL 调试日志（默认 `~/.dsh/task-notifier/task-notifier.log`，`$DSH_HOME` 可改根目录）；相对路径按用户状态目录解析；256KB 轮转为 `.1` |
 | `autoContinue.enabled` | `true` | 是否允许自动继续 |
 | `autoContinue.message` | `继续` | 自动发送的消息内容 |
 | `autoContinue.maxAttempts` | `3` | 每个任务最多自动继续次数（硬上限 50） |
@@ -224,9 +215,9 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 
 **配置校验**：非法值逐项回退默认值并告警；未知键（手写 patch 拼写错误）同样告警；告警写入 Host 日志与调试日志的 `config.warning`，并汇总到 `plugin.mounted` 的 `warnings` 字段。0.9.0/0.9.1 写入的默认失败码列表（sidecar 或 patch）会在加载时自动升级为当前默认值并告警；用户自定义过的列表保持原样。
 
-**调试日志**（排障依据）：默认 `<插件目录>/state/task-notifier.log`，JSONL、UTF-8、256KB 轮转；POSIX 权限 `0600`（Windows 继承用户目录 ACL）。日志**保留完整通知标题与正文**，请勿直接公开分享。关键事件包括 `plugin.mounted`、`notification.dispatch/sent/failed`、`auto-continue.*`、`approval.*`、`question.*`、`channel.fallback`、`agent.status`、`observer.error`。
+**调试日志**（排障依据）：默认 `~/.dsh/task-notifier/task-notifier.log`（设置 `$DSH_HOME` 时随根目录变化），与设置文件同目录、位于 npm 包之外，更新插件不会丢失；JSONL、UTF-8、256KB 轮转；POSIX 权限 `0600`（Windows 继承用户目录 ACL）。日志**保留完整通知标题与正文**，请勿直接公开分享。关键事件包括 `plugin.mounted`、`notification.dispatch/sent/failed`、`auto-continue.*`、`approval.*`、`question.*`、`channel.fallback`、`agent.status`、`observer.error`。
 
-> **图形化设置**：插件声明了 `Config` schema（vendored schemastery/cosmokit，MIT）供 Loader 校验和提供默认值；图形化页面位于 **设置 → 任务通知**（Settings 侧栏；绝对路径挂载时这是唯一入口），以 bundle 方式安装时插件页该行的**配置**按钮也会出现，两种入口都通过插件自带的同源 API 读取/保存到 `state/user-settings.json`。之所以不使用 DSH 原生设置表单：绝对路径挂载的行来自 home patch，DSH 设置服务会拒绝写入（“overridden by a home patch”）。页面保存会立即应用到运行中的插件（通道探测、Windows AUMID、日志文件句柄等挂载期资源除外），「恢复默认」删除 sidecar 后回到 profile patch/默认值。
+> **图形化设置**：插件声明了 `Config` schema（vendored schemastery/cosmokit，MIT）供 Loader 校验和提供默认值；图形化页面位于 **设置 → 任务通知**（Settings 侧栏），以 bundle 方式安装时插件页该行的**配置**按钮也会出现，两种入口都通过插件自带的同源 API 读取/保存到用户级状态目录的 `user-settings.json`（默认 `~/.dsh/task-notifier/user-settings.json`，`$DSH_HOME` 可改根目录）。之所以不使用 DSH 原生设置表单：页面编辑的是插件自己的 volatile 配置，DSH 设置服务不管理这部分。页面保存会立即应用到运行中的插件（通道探测、Windows AUMID、日志文件句柄等挂载期资源除外），「恢复默认」删除 sidecar 后回到 profile patch/默认值。
 
 ## 通知通道
 
@@ -257,8 +248,8 @@ dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "只回复 OK，不要�
 - **自动继续范围**：只针对网络/模型请求类失败；`AUTH`、`QUOTA`、无网络特征的 `UNKNOWN`、用户取消等不会继续；`HTTP_429`/`HTTP_5xx` 视为临时失败可继续。严格模式依赖本轮 `llm/retry` 链；热加载后缺少轮次上下文时严格模式会跳过。自动预算保存在内存中，进程重启后重置。
 - **语言与标题**：文案仅 `zh`/`en`；`locale: auto` 只读取 Host 环境变量，不读取单个 Web 客户端的语言设置。标题短标签最多 12 字符，超出以 `…` 截断。
 - **通道探测边界**：只确认系统命令存在，无法校验系统通知权限、桌面通知守护进程是否真的在运行。
-- **图形化设置页的实时范围**：保存写入 `state/user-settings.json` 并立即应用到运行中的插件，优先级高于 profile patch；通知通道探测、Windows AUMID 注册、日志文件句柄在挂载时确定，修改 `channel`/`windowsAppId`/`windowsAppName`/`logFile` 后需重载插件。点击「恢复默认」会删除 sidecar，回到 profile patch/默认值。
-- **配置文件优先级**：`state/user-settings.json` 覆盖 profile patch；如果你在 patch 里改了配置但页面仍显示旧值，请在设置页恢复默认或删除该文件。
+- **图形化设置页的实时范围**：保存写入 `~/.dsh/task-notifier/user-settings.json` 并立即应用到运行中的插件，优先级高于 profile patch；通知通道探测、Windows AUMID 注册、日志文件句柄在挂载时确定，修改 `channel`/`windowsAppId`/`windowsAppName`/`logFile` 后需重载插件。点击「恢复默认」会删除 sidecar，回到 profile patch/默认值。
+- **配置文件优先级**：`~/.dsh/task-notifier/user-settings.json` 覆盖 profile patch；如果你在 patch 里改了配置但页面仍显示旧值，请在设置页恢复默认或删除该文件。
 - **AUMID 清理**：卸载插件不会自动删除 `HKCU\Software\Classes\AppUserModelId\DSH.TaskNotifier`，需要时可手动删除。
 - **代码更新需重启**：运行中的桌面端不会热重载已加载的 ESM 模块；升级插件后重启一次 DeepSeek Harness。
 - **版本范围**：要求 DSH `^0.3.0-rc.4`（实测 0.3.0-rc.4，并复验了 rc.1–rc.4 之间的接口变化）；DSH 0.4 及以上的版本未经实测，验证后再放宽范围。

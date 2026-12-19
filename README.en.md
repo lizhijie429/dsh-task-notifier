@@ -35,93 +35,84 @@
 **Compatibility and verification**
 
 - Requires DSH `^0.3.0-rc.4` (verified on `0.3.0-rc.4`, including the `rc.1 → rc.4` upgrade guides: `session/event`, `agent/status`, `session/disposed`, `loader/volatile-update`, `ctx.agents`, `webServer.register`/`protocol`, all seven `turn/end` reasons, `approval/*`, `llm/retry`, `SessionHeader.origin`/`delegationDepth`, `agent.followup()`/`agent.inbox`, and the `settings.section`/`plugins.row.config` client slots); the plugin itself needs only Node.js `>=24.9`, while the effective runtime is DSH's host (DSH requires 24.22.3+ since 0.2.3);
-- 161 unit tests (160 pass + the POSIX file-permission case is skipped on Windows); CI covers Ubuntu / Windows / macOS;
+- 164 unit tests (163 pass + the POSIX file-permission case is skipped on Windows); CI covers Ubuntu / Windows / macOS;
 - `npm test` and `npm run market:index` exist only in a repository checkout: `test/`, `scripts/` and the market index/landing page are not published in the npm package (the installed package ships no test scripts, just the plugin detail doc `docs/DETAIL*.md` and its preview image);
-- The published payload is verified with `npm pack`: currently 33 files ≈217 KB with zero runtime dependencies; every runtime resource (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`) plus the plugin detail doc (`docs/DETAIL*.md`, `docs/preview.svg`) is included, while `state/`, `test/`, `scripts/`, `tmp/`, the market index JSON and the landing page are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
-- **Graphical settings page**: **DSH Settings → Task Notifier** (the entry point that always exists for an absolute-path mount); a bundle installation also shows a **Configure** button on the plugin row (`plugins.row.config` matches a row as `<package>#<row id>`). Changes write to the plugin's `state/user-settings.json` and apply live (except mount-scoped options such as channel/icon/log path).
+- The published payload is verified with `npm pack`: currently 34 files ≈230 KB with zero runtime dependencies; every runtime resource (`assets/`, `locale/`, `vendor/`, `lib/win-toast.ps1`) plus the plugin detail doc (`docs/DETAIL*.md`, `docs/preview.svg`) is included, while `state/`, `test/`, `scripts/`, `tmp/`, the market index JSON and the landing page are excluded; `npm publish` runs `npm test` first through `prepublishOnly`;
+- **Graphical settings page**: a bundle installation opens it from **DSH Settings → Task Notifier** and from the plugin row's **Configure** button (`plugins.row.config` matches a row as `<package>#<row id>`). Changes write to the user-level `~/.dsh/task-notifier/user-settings.json` (`$DSH_HOME` moves the root), outside the package, and apply live (except mount-scoped options such as channel/icon/log path).
 - Listed in the custom plugin index: <https://lizhijie429.github.io/dsh-task-notifier/index.json>.
 
 ## Installation
 
-### Option 1: mount directly in the `desktop` profile (recommended for the desktop app)
+> **The npm package is the only supported source.** The package ships its own `dsh.bundle.patch`, which declares the default config and the `task-notifier` row, so no profile patch is needed. Do **not** `insert` an absolute plugin path into `cordis.patch.yml`: it ties the plugin to a local directory and, once the npm bundle is installed too, leaves an old row with the same id that shadows the bundle's row — every update then fails at the enable step (see “Migrating from the old manual install” below).
 
-The `desktop` profile is owned by the Electron app, so `dsh plugin` and similar CLI commands reject it. Edit the user patch layer `$env:USERPROFILE\.dsh\profiles\desktop\cordis.patch.yml` and append (replace `<plugin dir>` with the real absolute path):
+### Install and update (desktop / web / headless)
+
+- **Desktop app**: **Plugins → Add plugin**, enter `@lizhijie429/dsh-task-notifier` (or install it from the plugin market). Use the row's **Update** button for later versions.
+- **Web / headless / custom profiles**:
+
+  ```powershell
+  dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
+  ```
+
+  Update the same way with an explicit version, or use the plugin page.
+
+- After installation, code and defaults come from the package: `index.mjs`, `lib/`, the `Config` defaults, and the `id: task-notifier` row declared in `cordis.patch.yml`.
+- **Runtime state** (settings + debug log) lives in `~/.dsh/task-notifier/` (or `$DSH_HOME/task-notifier` when that is set), outside the package, so installing or updating the package never resets it.
+
+### Overriding configuration
+
+To change a default, target the existing row by id in the profile's own patch (**never add another `insert` row**):
 
 ```yaml
-- insert:
-    - id: task-notifier
-      name: '<plugin dir>\index.mjs'
-      config:
-        channel: auto
-        notifyOnStart: false
-        notifyOnComplete: true
-        notifyOnError: true
-        notifyOnAbort: false
-        notifyOnStep: false
-        notifySubagents: false
-        notifyOnApproval: true
-        approvalGraceMs: 1000
-        notifyOnQuestion: true
-        questionGraceMs: 1000
-        locale: zh
-        reminderMs: 60000
-        reminderMax: 5
-        actionSound: true
-        clickUrl: dsh://open
-        titleSessionLabel: true
-        privacyMode: false
-        titlePrefix: DSH
-        maxBodyChars: 240
-        includePreview: false
-        autoContinue:
-          enabled: true
-          message: 继续
-          maxAttempts: 3
-          cooldownMs: 5000
-          requireRetryExhausted: false
+- id: task-notifier
+  config:
+    notifyOnStart: false
+    reminderMs: 120000
 ```
 
-- `name` must be an **absolute path** (or a `file://` URL); a package name works when the package is already a profile dependency;
-- The `desktop` profile supports live patch reload; if the plugin does not mount, restart DeepSeek Harness once;
-- Verify: `state/task-notifier.log` in the plugin directory shows `plugin.mounted` with `agentsAvailable: true`;
-- **Graphical configuration**: once mounted, open **DSH Settings → Task Notifier** (an absolute-path row has no Configure button in the plugin manager; a bundle installation adds one). The page saves through the plugin's same-origin settings API to `state/user-settings.json` (over the profile patch), with no YAML editing.
+`config` replaces the row's defaults wholesale; omitted keys fall back to the plugin defaults. The desktop profile patch is `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`. The plugin page / Settings page is usually easier; values saved there take precedence over the patch.
 
-### Option 2: install as a plugin package in a regular profile (web / headless / custom)
+### Migrating from the old manual install (read this if an update fails)
+
+Versions up to 0.10.0 recommended mounting the plugin directory by **absolute path** in the `desktop` profile. If that was done and an npm bundle was installed later, the profile patch still contains an old `insert` row (`id: task-notifier`, `name: 'C:\...\index.mjs'`):
+
+- the row composes after the bundle layer, so it overrides the bundle row's module name with the local path;
+- once that directory is moved or deleted, or an update replaces the package directory, the file no longer exists;
+- the update flow fails when it tries to enable the row → “0.10.0 failed to install, reinstalling 0.9.0 also failed”, and the rollback fails the same way.
+
+Fix:
+
+1. Open `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` and delete the whole absolute-path `- insert:` block (keep the configuration by converting it to the `- id: task-notifier` override shown above);
+2. reload the profile (the desktop app reloads patches live; restart DSH if it does not apply);
+3. press **Update** again; uninstalling and reinstalling from npm also works.
+
+Self-check: the row's module name must be `@lizhijie429/dsh-task-notifier`; if it shows `file:///...`, a stale row is still there.
+
+Settings saved by older versions in `<plugin dir>/state/user-settings.json` are not migrated automatically (an npm update usually clears the package directory first); copy that file to `~/.dsh/task-notifier/user-settings.json` if it still exists.
+
+### Temporary verification (development only, no profile changes)
 
 ```powershell
-# When published on npm
-dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
-
-# Directly from GitHub (no build step)
-dsh plugin --profile web add "github:lizhijie429/dsh-task-notifier"
-
-# From a local checkout
-dsh plugin --profile web add "file:$env:USERPROFILE\.dsh\plugins\dsh-task-notifier"
-```
-
-`dsh.bundle.patch` in `package.json` loads the defaults from `cordis.patch.yml` (id `task-notifier`). Override them by writing `config` for the same id in the profile's own patch.
-
-### Option 3: temporary verification (no profile changes)
-
-```powershell
-$pluginDir = "$env:USERPROFILE\.dsh\plugins\dsh-task-notifier"
+$pluginDir = 'D:\src\dsh-task-notifier'   # repository checkout; debug only
 $patch = @"
 - insert:
     - id: task-notifier
       name: '$pluginDir\index.mjs'
       config:
         channel: log
-        logFile: '$pluginDir\state\e2e.log'
-        autoContinue: { enabled: true, message: 继续, maxAttempts: 2, cooldownMs: 0 }
+        logFile: '$pluginDir\logs\e2e.log'
 "@
 Set-Content -Path "$env:TEMP\task-notifier.patch.yml" -Value $patch -Encoding UTF8
 dsh headless --patch "$env:TEMP\task-notifier.patch.yml" "Reply OK only; do not call tools."
 ```
 
+> Only for a one-off `--patch` debug run; **never** write this into a profile's `cordis.patch.yml`. Production installs come from npm only.
+
 ### Upgrade and uninstall
 
-- Upgrade: replace the plugin directory (or reinstall the package) and restart DeepSeek Harness; loaded ESM modules are not hot-reloaded;
-- Uninstall: remove the profile patch row (or uninstall the package) and restart. The Windows `DSH.TaskNotifier` AUMID registration is left behind and can be removed manually.
+- **Upgrade**: the plugin page's **Update**, or `dsh plugin --profile <p> add "@lizhijie429/dsh-task-notifier@<version>"`;
+- **Uninstall**: the plugin page or `dsh plugin --profile <p> remove @lizhijie429/dsh-task-notifier`; also remove any `- id: task-notifier` override you added to the profile patch;
+- **State directory**: `~/.dsh/task-notifier/` (settings, log) survives uninstall; delete it manually if unwanted. The Windows `DSH.TaskNotifier` AUMID registration is also left behind and can be removed manually.
 
 ## Notification scenarios
 
@@ -213,7 +204,7 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 | `windowsAppName` | `DSH` | Windows toast app name |
 | `maxBodyChars` | `240` | Body truncation limit (60–2000) |
 | `includePreview` | `false` | Include the model-output preview (lock-screen privacy) |
-| `logFile` | `<plugin dir>/state/task-notifier.log` | JSONL debug log; relative paths resolve against the plugin dir; rotates at 256 KB to `.1` |
+| `logFile` | `<state dir>/task-notifier.log` | JSONL debug log (default `~/.dsh/task-notifier/task-notifier.log`; `$DSH_HOME` moves the root); relative paths resolve against the state dir; rotates at 256 KB to `.1` |
 | `autoContinue.enabled` | `true` | Enable automatic continuation |
 | `autoContinue.message` | `继续` | Prompt text submitted automatically |
 | `autoContinue.maxAttempts` | `3` | Automatic continuations per task (hard cap 50) |
@@ -224,9 +215,9 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 
 **Validation**: invalid values fall back to defaults with a warning; unknown keys (typos in a hand-written patch) are reported too. Warnings go to the Host log and to the debug log as `config.warning`, and are summarized in `plugin.mounted`'s `warnings`. The default failure-code list written by 0.9.0/0.9.1 (sidecar or patch) is upgraded on load with a warning; a customized list is left untouched.
 
-**Debug log** (the troubleshooting record): default `<plugin dir>/state/task-notifier.log`, JSONL, UTF-8, 256 KB rotation; POSIX mode `0600` (Windows inherits the user-profile ACL). It **keeps the complete notification titles and bodies**; redact before sharing. Key events: `plugin.mounted`, `notification.dispatch/sent/failed`, `auto-continue.*`, `approval.*`, `question.*`, `channel.fallback`, `agent.status`, `observer.error`.
+**Debug log** (the troubleshooting record): default `~/.dsh/task-notifier/task-notifier.log` (`$DSH_HOME` moves the root), next to the settings file and outside the npm package, so updating the plugin keeps it; JSONL, UTF-8, 256 KB rotation; POSIX mode `0600` (Windows inherits the user-profile ACL). It **keeps the complete notification titles and bodies**; redact before sharing. Key events: `plugin.mounted`, `notification.dispatch/sent/failed`, `auto-continue.*`, `approval.*`, `question.*`, `channel.fallback`, `agent.status`, `observer.error`.
 
-> **Graphical settings**: the plugin declares a `Config` schema (vendored schemastery/cosmokit, MIT) for loader validation and defaults; the page lives at **Settings → Task Notifier** (the only entry point for an absolute-path mount), and a bundle installation also exposes it through the plugin row's **Configure** button; both use the plugin's same-origin API to read/write `state/user-settings.json`. It deliberately does not use DSH's native settings form: an absolute-path row comes from a home patch, and DSH's settings service rejects writes for such rows (“overridden by a home patch”). Saving applies immediately to the running plugin (except mount-scoped resources such as the channel probe, Windows AUMID and log-file handle); **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
+> **Graphical settings**: the plugin declares a `Config` schema (vendored schemastery/cosmokit, MIT) for loader validation and defaults; the page lives at **Settings → Task Notifier**, and a bundle installation also exposes it through the plugin row's **Configure** button; both use the plugin's same-origin API to read/write the user-level `user-settings.json` (default `~/.dsh/task-notifier/user-settings.json`, `$DSH_HOME` moves the root). It deliberately does not use DSH's native settings form: the page edits the plugin's own volatile config, which DSH's settings service does not own. Saving applies immediately to the running plugin (except mount-scoped resources such as the channel probe, Windows AUMID and log-file handle); **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
 
 ## Notification channels
 
@@ -257,8 +248,8 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 - **Auto-continue scope**: only network/model-request failures; `AUTH`, `QUOTA`, non-network `UNKNOWN` and user aborts never continue; `HTTP_429`/`HTTP_5xx` count as transient. Strict mode depends on the turn's `llm/retry` chain; after a hot reload without turn context strict mode skips. The budget lives in memory and resets when the process restarts.
 - **Language and titles**: copy supports `zh`/`en`; `locale: auto` reads host environment variables only, not a per-client Web language setting. The short title label is capped at 12 characters (truncated with `…`).
 - **Channel probing boundaries**: only checks that the OS helper exists; it cannot verify notification permissions or that a desktop notification daemon is actually running.
-- **Live settings scope**: saving writes `state/user-settings.json` and applies immediately to the running plugin, over the profile patch; the notification-channel probe, Windows AUMID registration and log-file handle are fixed at mount, so changing `channel`/`windowsAppId`/`windowsAppName`/`logFile` needs a plugin reload. **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
-- **Configuration precedence**: `state/user-settings.json` overrides the profile patch; if you changed the patch but the page still shows old values, use Restore defaults or delete that file.
+- **Live settings scope**: saving writes `~/.dsh/task-notifier/user-settings.json` and applies immediately to the running plugin, over the profile patch; the notification-channel probe, Windows AUMID registration and log-file handle are fixed at mount, so changing `channel`/`windowsAppId`/`windowsAppName`/`logFile` needs a plugin reload. **Restore defaults** deletes the sidecar and returns to the profile patch/defaults.
+- **Configuration precedence**: `~/.dsh/task-notifier/user-settings.json` overrides the profile patch; if you changed the patch but the page still shows old values, use Restore defaults or delete that file.
 - **AUMID cleanup**: uninstalling the plugin does not remove `HKCU\Software\Classes\AppUserModelId\DSH.TaskNotifier`; delete it manually if needed.
 - **Restart for code changes**: the running desktop app does not hot-reload loaded ESM modules; restart DeepSeek Harness after upgrading.
 - **Version range**: requires DSH `^0.3.0-rc.4` (verified on 0.3.0-rc.4, with the rc.1–rc.4 interface delta re-checked); DSH 0.4 and later are untested, so verify first and then widen the range.

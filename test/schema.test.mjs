@@ -41,7 +41,7 @@ test('config schema rejects out-of-range values before apply', () => {
 test('normalizing a plain config keeps the runtime defaults', () => {
   const { config, warnings } = normalizeConfig({ logFile: undefined }, '/opt/task-notifier')
   assert.deepEqual(warnings, [])
-  assert.equal(config.logFile, '/opt/task-notifier/state/task-notifier.log')
+  assert.equal(config.logFile, '/opt/task-notifier/task-notifier.log')
   assert.equal(config.reminderMs, 60_000)
   assert.equal(config.actionSound, true)
   assert.ok(Object.isFrozen(config))
@@ -83,4 +83,3 @@ test('cloneConfig produces the mutable runtime snapshot used for volatile update
   assert.equal(config.autoContinue.message, '继续')
   assert.equal(mutable.reminderMs, 120_000)
 })
-

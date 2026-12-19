@@ -189,11 +189,11 @@ test('normalized config is frozen', () => {
   assert.ok(Object.isFrozen(config.autoContinue.retryableCodes))
 })
 
-test('defaultConfig uses the platform separator of the supplied directory', () => {
-  const windows = defaultConfig('C:\\Users\\me\\.dsh\\plugins\\dsh-task-notifier')
-  const posix = defaultConfig('/home/me/.dsh/plugins/dsh-task-notifier')
-  assert.equal(windows.logFile, 'C:\\Users\\me\\.dsh\\plugins\\dsh-task-notifier\\state\\task-notifier.log')
-  assert.equal(posix.logFile, '/home/me/.dsh/plugins/dsh-task-notifier/state/task-notifier.log')
+test('defaultConfig keeps the platform separator of the supplied state directory', () => {
+  const windows = defaultConfig('C:\\Users\\me\\.dsh\\task-notifier')
+  const posix = defaultConfig('/home/me/.dsh/task-notifier')
+  assert.equal(windows.logFile, 'C:\\Users\\me\\.dsh\\task-notifier\\task-notifier.log')
+  assert.equal(posix.logFile, '/home/me/.dsh/task-notifier/task-notifier.log')
 })
 
 test('privacy and provider-retry defaults are safe', () => {
@@ -208,7 +208,7 @@ test('maxAttempts accepts the documented hard limit of 50', () => {
   assert.equal(config.autoContinue.maxAttempts, 50)
 })
 
-test('relative logFile resolves against the plugin directory', () => {
+test('relative logFile resolves against the state directory', () => {
   const windows = normalizeConfig({ logFile: 'state/custom.log' }, 'C:\\plugins\\task-notifier')
   assert.deepEqual(windows.warnings, [])
   assert.equal(windows.config.logFile, 'C:\\plugins\\task-notifier\\state\\custom.log')

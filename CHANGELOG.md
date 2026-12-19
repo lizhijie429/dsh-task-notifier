@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.10.1 — 2026-12-19
+
+- **Settings and the debug log moved out of the installed package**: both now live in the user-level state directory `~/.dsh/task-notifier/` (`user-settings.json`, `task-notifier.log`), still honoring `$DSH_HOME`. `pnpm`/`npm` replace the package directory on every update, which previously reset every GUI-saved setting and dropped the log; the sidecar, the log and its rotated generation now survive install, update and uninstall. A sidecar left by an older version inside `<plugin dir>/state/user-settings.json` is not migrated automatically (the update usually clears the package directory first); copy it to `~/.dsh/task-notifier/user-settings.json` when it still exists.
+- **The install docs are now npm-only**: README (zh/en) present the npm bundle (plugin page / `dsh plugin add`) as the only supported install and update source, document overriding config with `- id: task-notifier` (never a second `insert` row), and add a migration section for profiles that still carry the old absolute-path mount — that leftover row shadows the bundle's row, so every update fails at the enable step and even the rollback reinstall fails. The absolute-path snippet is demoted to a temporary `--patch` debugging aid that must not be written into a profile.
+- **Tests**: the suite now covers the state-directory resolver (default `~/.dsh`, `$DSH_HOME`, `~` expansion, blank override) and the relocated settings sidecar; 164 tests (163 pass + 1 POSIX permission case skipped on Windows).
+
 ## 0.10.0 (re-verified) — 2026-12-19 · DSH 0.3.0-rc.4
 
 - **Re-verified against the newest DSH release**: the installed runtime and npm `latest` are both `0.3.0-rc.4` (0.3.0 line: alpha.1, rc.1–rc.4). Nothing this plugin consumes changed, so only the declared range moves: `engines.dsh` is now `^0.3.0-rc.4` instead of `^0.3.0-rc.1`. The previous `^0.3.0-rc.1` range already accepted rc.4, so no installation was ever blocked by the missing bump; the change keeps the declaration honest about what was actually tested.
