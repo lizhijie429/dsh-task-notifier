@@ -4,6 +4,11 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.10.2 — 2026-12-19
+
+- **Settings page theme tokens fixed**: the page referenced `--dsh-text-secondary`, `--dsh-border-color`, `--dsh-input-background`, `--dsh-accent-color`, `--dsh-danger-color` and `--dsh-success-color`. DSH 0.3 publishes none of those names, so every value silently resolved to its hard-coded fallback and the page kept light-mode colors in dark mode. They now use the published `--dsw-alias-*` tokens (`label-secondary`, `border-l1`, `bg-layer-2`, `brand-primary`, `state-error-primary`, `state-success-primary`). No configuration or behavior change.
+- **Tests**: a regression test scans the browser half and rejects any `--dsh-*` theme variable or any `--dsw-alias-*` name outside the published set.
+
 ## 0.10.1 — 2026-12-19
 
 - **Settings and the debug log moved out of the installed package**: both now live in the user-level state directory `~/.dsh/task-notifier/` (`user-settings.json`, `task-notifier.log`), still honoring `$DSH_HOME`. `pnpm`/`npm` replace the package directory on every update, which previously reset every GUI-saved setting and dropped the log; the sidecar, the log and its rotated generation now survive install, update and uninstall. A sidecar left by an older version inside `<plugin dir>/state/user-settings.json` is not migrated automatically (the update usually clears the package directory first); copy it to `~/.dsh/task-notifier/user-settings.json` when it still exists.

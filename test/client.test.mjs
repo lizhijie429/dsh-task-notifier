@@ -109,3 +109,23 @@ test('client bundle registers the settings section and row config page', () => {
   assert.ok(row, 'Plugin-manager row page is registered')
   assert.equal(row.options.key, `${PACKAGE_NAME}#task-notifier`)
 })
+
+test('settings page styles use only published DSH alias theme tokens', () => {
+  const source = readFileSync(CLIENT_PATH, 'utf8')
+  const tokens = [...source.matchAll(/var\((--[a-z0-9-]+)/gi)].map((match) => match[1])
+  assert.equal(tokens.length > 0, true, 'the page styles the controls with theme tokens')
+  const allowed = new Set([
+    '--dsw-alias-bg-layer-2',
+    '--dsw-alias-border-l1',
+    '--dsw-alias-brand-primary',
+    '--dsw-alias-label-secondary',
+    '--dsw-alias-state-error-primary',
+    '--dsw-alias-state-success-primary',
+  ])
+  for (const token of tokens) {
+    assert.equal(allowed.has(token), true, `${token} is not a published DSH 0.3 theme token`)
+  }
+  // `--dsh-*` never existed in DSH 0.3; those names only ever resolved to the
+  // fallback, which left the page light in dark mode.
+  assert.equal(source.includes('--dsh-'), false)
+})
