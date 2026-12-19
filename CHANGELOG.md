@@ -4,6 +4,13 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.11.1 — 2026-12-19
+
+- **New plugin icon in the official DSH artwork language**: plugin rows, the details page and the marketplace card now use `assets/plugin-icon.svg` — a 36×36 canvas with a short light-blue→deep-blue gradient, white detail and one teal accent, and no drawn background (Plugin Manager draws the rounded tile). The previous row icon was a copy of the DSH app icon, which made the row read as a DSH logo rather than as this plugin's mark.
+- **Toast branding is unchanged**: `assets/icon.png` still ships the DSH artwork that the Windows toast banner, the registered AUMID and Linux `notify-send` consume, so notifications keep their DSH identity.
+- **Manifest and artwork pipeline**: the `./icon` export now resolves to `assets/plugin-icon.svg`; the market index script and the landing page's favicon/header use the same SVG. Configuration, runtime code and packaged modules are unchanged.
+- **Tests**: 168 tests (167 pass + 1 POSIX skip).
+
 ## 0.11.0 — 2026-12-19
 
 - **Settings page rebuilt around the Push Privacy Guard layout**: a hero with the title, subtitle and an “Applies live” badge; the six grouped cards now flow into a responsive two-column grid; fields use label-left/control-right rows (long inputs such as the retryable-code list span the full row) separated by dashed rules; a bottom “Save and apply” card collects Save / Discard changes / Restore defaults and the unsaved counter; save, failure and reset feedback moved to a bottom-right toast. The page is still a React component registered in `settings.section` / `plugins.row.config`; there is no iframe and no new API.

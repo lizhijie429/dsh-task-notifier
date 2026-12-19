@@ -65,7 +65,7 @@ const index = {
         en: 'Turns DSH turn outcomes, pending approvals, questions and plan reviews into desktop notifications (Windows toasts branded as DSH, with reminders and sound), and auto-continues after failed network or model requests.',
         zh: '把 DSH 任务结果、待审批、提问与计划审查变成桌面通知（Windows Toast 使用 DSH 图标与名称，含重复提醒与提示音），并在网络或模型请求失败后自动发送「继续」。',
       },
-      icon: 'icons/task-notifier.png',
+      icon: 'icons/task-notifier.svg',
       author: 'lizhijie429',
       homepage: manifest.homepage,
       repository: {
@@ -96,7 +96,7 @@ const index = {
 }
 
 mkdirSync(join(DOCS, 'icons'), { recursive: true })
-copyFileSync(join(ROOT, 'assets', 'icon.png'), join(DOCS, 'icons', 'task-notifier.png'))
+copyFileSync(join(ROOT, 'assets', 'plugin-icon.svg'), join(DOCS, 'icons', 'task-notifier.svg'))
 writeFileSync(join(DOCS, 'index.json'), `${JSON.stringify(index, null, 2)}\n`, 'utf8')
 writeFileSync(join(DOCS, '.nojekyll'), '', 'utf8')
 
