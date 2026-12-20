@@ -167,7 +167,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
 <main id="main">
 <div class="hero" id="top">
   <div class="wrap">
-    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.9.1 <span aria-hidden="true">·</span> MIT</p>
+    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.13.0 <span aria-hidden="true">·</span> MIT</p>
     <h1>
       <span class="i18n-zh">任务跑完、需要你点一下 —— <span class="grad">系统通知叫你</span></span>
       <span class="i18n-en">Know the moment your task needs you — <span class="grad">native notifications</span></span>
@@ -235,7 +235,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">⚙️</span><span class="i18n-zh">图形化设置页</span><span class="i18n-en">Graphical settings page</span></h3>
-        <p><span class="i18n-zh">在 <strong>DSH 设置 → 任务通知</strong>（以 bundle 方式安装时，插件页该行还有「配置」按钮）里改配置：与「隐私检查」一致的卡片布局、标签/控件行、底部保存卡片与右下角提示；保存写入 <code>~/.dsh/task-notifier/user-settings.json</code> 并实时生效；通道 / 图标 / 日志路径等挂载期选项需重载插件。</span><span class="i18n-en">Edit options in <strong>DSH Settings → Task Notifier</strong> (a bundle installation also shows the plugin row’s Configure button): the same card layout, label/control rows, bottom save card and bottom-right toasts as Push Privacy Guard. Saving writes <code>~/.dsh/task-notifier/user-settings.json</code> and applies live; mount-scoped options (channel, icon, log path) need a plugin reload.</span></p>
+        <p><span class="i18n-zh">在 <strong>DSH 设置 → 任务通知</strong>（以 bundle 方式安装时，插件页该行还有「配置」按钮）里改配置：单列卡片、可聚焦且按视口夹取的字段 tooltip、顶部总开关、底部保存卡片与右下角提示；保存写入当前 profile 的插件配置（DSH <code>ConfigEditor</code>）并实时生效；通道 / Windows 通知身份 / 日志路径等挂载期选项需在 profile patch 中改，重载插件后生效。</span><span class="i18n-en">Edit options in <strong>DSH Settings → Task Notifier</strong> (a bundle installation also shows the plugin row’s Configure button): single-column cards, focusable field tooltips clamped to the viewport, a master switch, a bottom save card and bottom-right toasts. Saving writes this plugin’s config in the active profile (DSH <code>ConfigEditor</code>) and applies live; mount-time options (channel, Windows identity, log path) live in the profile patch and need a plugin reload.</span></p>
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">🧩</span><span class="i18n-zh">零依赖、多平台、MIT</span><span class="i18n-en">Zero deps, multi-platform, MIT</span></h3>
@@ -280,7 +280,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       <article class="card scenario">
         <h3><span class="ico" aria-hidden="true">🔁</span><span class="i18n-zh">自动继续</span><span class="i18n-en">Auto-continue</span></h3>
         <ul class="tight">
-          <li><span class="i18n-zh">默认识别网络 / 模型请求类失败码（<code>retryableCodes</code> 可配，含 DSH 0.3 的 <code>INVALID_TOOL_ARGUMENTS</code>）</span><span class="i18n-en">Recognizes network/model-request failure codes by default (<code>retryableCodes</code> is configurable, including DSH 0.3's <code>INVALID_TOOL_ARGUMENTS</code>)</span></li>
+          <li><span class="i18n-zh">默认只继续 DSH 0.3 内置重试的 6 个失败码（<code>retryableCodes</code> 可配），并默认只在重试预算耗尽后继续（<code>requireRetryExhausted: true</code>）</span><span class="i18n-en">Continues only the six codes DSH 0.3 retries by default (<code>retryableCodes</code> is configurable), and only after the retry budget is exhausted (<code>requireRetryExhausted: true</code>)</span></li>
           <li><span class="i18n-zh">预算 <code>maxAttempts</code>（默认 3）、冷却 <code>cooldownMs</code>（默认 5 秒）</span><span class="i18n-en">Budget <code>maxAttempts</code> (3) and cooldown <code>cooldownMs</code> (5 s)</span></li>
           <li><span class="i18n-zh">你在会话里已有输入时跳过，不抢你的话</span><span class="i18n-en">Skipped when user input is already queued, so it never talks over you</span></li>
         </ul>
@@ -307,7 +307,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">📝</span><span class="i18n-zh">调试日志需脱敏</span><span class="i18n-en">Debug logs need sanitizing</span></h3>
-        <p><span class="i18n-zh">为排障，JSONL 日志（默认 <code>state/task-notifier.log</code>，256 KB 轮转，POSIX <code>0600</code>）<strong>保留完整通知标题与正文</strong>；分享日志前请自行脱敏。</span><span class="i18n-en">For troubleshooting, the JSONL log (<code>state/task-notifier.log</code> by default, 256 KB rotation, POSIX <code>0600</code>) <strong>keeps full notification titles and bodies</strong>; sanitize before sharing it.</span></p>
+        <p><span class="i18n-zh">为排障，JSONL 日志（默认 <code>~/.dsh/task-notifier/task-notifier.log</code>，256 KB 轮转，POSIX <code>0600</code>）<strong>保留完整通知标题与正文</strong>；分享日志前请自行脱敏。</span><span class="i18n-en">For troubleshooting, the JSONL log (<code>~/.dsh/task-notifier/task-notifier.log</code> by default, 256 KB rotation, POSIX <code>0600</code>) <strong>keeps full notification titles and bodies</strong>; sanitize before sharing it.</span></p>
       </article>
     </div>
 
@@ -323,6 +323,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
           </tr>
         </thead>
         <tbody>
+          <tr><td><code>enabled</code></td><td><code>true</code></td><td><span class="i18n-zh">总开关；关闭后仍挂载，但不发通知、不自动继续</span><span class="i18n-en">Master switch; off keeps it mounted but stops notifications and auto-continue</span></td></tr>
           <tr><td><code>reminderMs</code></td><td><code>60000</code></td><td><span class="i18n-zh">未处理审批/提问的重复提醒间隔（0 关闭）</span><span class="i18n-en">Repeat interval for unanswered approvals/questions (0 disables)</span></td></tr>
           <tr><td><code>reminderMax</code></td><td><code>5</code></td><td><span class="i18n-zh">每个待处理项最多提醒次数（0–10）</span><span class="i18n-en">Maximum reminders per pending item (0–10)</span></td></tr>
           <tr><td><code>channel</code></td><td><code>auto</code></td><td><span class="i18n-zh">auto / windows / macos / linux / log / none，不可用时自动回退</span><span class="i18n-en">auto / windows / macos / linux / log / none, with automatic fallback</span></td></tr>
@@ -330,6 +331,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
           <tr><td><code>locale</code></td><td><code>zh</code></td><td><span class="i18n-zh">zh / en / auto（读取 Host 环境变量）</span><span class="i18n-en">zh / en / auto (reads Host environment variables)</span></td></tr>
           <tr><td><code>autoContinue.maxAttempts</code></td><td><code>3</code></td><td><span class="i18n-zh">每个任务最多自动继续次数（硬上限 50）</span><span class="i18n-en">Maximum auto-continues per task (hard cap 50)</span></td></tr>
           <tr><td><code>autoContinue.cooldownMs</code></td><td><code>5000</code></td><td><span class="i18n-zh">两次自动继续的最小间隔</span><span class="i18n-en">Minimum gap between two auto-continues</span></td></tr>
+          <tr><td><code>autoContinue.requireRetryExhausted</code></td><td><code>true</code></td><td><span class="i18n-zh">仅在重试预算耗尽后继续；<code>false</code> 时网络类失败直接继续</span><span class="i18n-en">Continue only after the retry budget is exhausted; <code>false</code> continues transient failures directly</span></td></tr>
           <tr><td><code>clickUrl</code></td><td><code>dsh://open</code></td><td><span class="i18n-zh">Windows Toast 点击目标（仅 dsh:/http:/https:，false 关闭）</span><span class="i18n-en">Windows toast click target (dsh:/http:/https: only, false disables)</span></td></tr>
         </tbody>
       </table>
@@ -341,8 +343,8 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
         <img src="assets/settings-page.png" width="1128" height="4816" loading="lazy" style="display:block; width:100%; height:auto" alt="DSH 设置 → 任务通知 配置页（真实截图）/ DSH Task Notifier settings page in DSH Settings (real screenshot)">
       </div>
       <figcaption>
-        <span class="i18n-zh">真实截图：DSH 设置 → 任务通知 配置页（Windows 本机实测；账号、会话与本地路径等隐私信息已裁掉，框内可滚动查看整页）。0.11 起改为与「隐私检查」一致的双列卡片布局，本图尚未更新。</span>
-        <span class="i18n-en">Real screenshot: DSH Settings → Task Notifier, captured on Windows with account, session and local-path details cropped out. Scroll inside the frame to see the whole page. Since 0.11 the page uses the Push Privacy Guard two-column card layout; this image is not refreshed yet.</span>
+        <span class="i18n-zh">真实截图：DSH 设置 → 任务通知 配置页（Windows 本机实测；账号、会话与本地路径等隐私信息已裁掉，框内可滚动查看整页）。0.12 起为单列卡片 + 字段 tooltip；截图为旧版，尚未更新。</span>
+        <span class="i18n-en">Real screenshot: DSH Settings → Task Notifier, captured on Windows with account, session and local-path details cropped out. Scroll inside the frame to see the whole page. Since 0.12 the page uses single-column cards with field tooltips; this image is from an older version and has not been refreshed.</span>
       </figcaption>
     </figure>
   </div>

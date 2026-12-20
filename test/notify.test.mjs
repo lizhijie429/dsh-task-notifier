@@ -74,6 +74,26 @@ test('action alerts request sound on Windows and critical urgency on Linux', asy
   assert.equal(linuxRuns[1].args.includes('-u'), false)
 })
 
+test('the master switch suppresses dispatch entirely', async () => {
+  const runs = []
+  const events = []
+  const notifier = createNotifier({
+    config: { channel: 'log', enabled: false },
+    platform: 'linux',
+    run: async () => {
+      runs.push(1)
+      return { code: 0, stdout: '', stderr: '' }
+    },
+    fileLog: (event, data) => events.push({ event, data }),
+  })
+  const result = await notifier.dispatch({ title: 't', body: 'b' }, { phase: 'complete' })
+  assert.equal(result.ok, true)
+  assert.equal(result.detail, 'disabled')
+  assert.equal(runs.length, 0, 'no OS helper is spawned')
+  assert.equal(events.at(-1).event, 'notification.suppressed')
+  assert.equal(events.at(-1).data.reason, 'disabled')
+})
+
 test('runCommand captures stdout and exit codes', async () => {
   const result = await runCommand(process.execPath, ['-e', "process.stdout.write('hello')"])
   assert.equal(result.code, 0)

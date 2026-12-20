@@ -2,46 +2,98 @@
 /**
  * Regenerate the plugin market index (format 1) served by GitHub Pages.
  *
- * The index pins one Git commit per version, so run this after committing a
- * plugin change and before publishing the docs/ folder:
+ * The index installs from npm, so **publish first, then regenerate**:
  *
+ *   npm publish
  *   npm run market:index
  *   git add docs && git commit -m "chore: refresh market index"
  *
- * The pinned commit must contain the plugin manifest the index describes; it
- * does not have to be the commit that adds this generated file.
+ * Publishing before the index is safe; the reverse is not. This script therefore
+ * refuses to advertise a `package.json` version the registry does not serve,
+ * unless `MARKET_INDEX_ALLOW_UNPUBLISHED=1` is set. It lists every published,
+ * non-deprecated version that declares `dsh.bundle`, with the `engines.dsh` of
+ * that published manifest, so an index entry can never point at a commit that
+ * was never published (the previous git-pinned index did exactly that).
  */
 
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const DOCS = join(ROOT, 'docs')
+const REPO_URL = 'https://github.com/lizhijie429/dsh-task-notifier'
 const INDEX_URL = 'https://lizhijie429.github.io/dsh-task-notifier/index.json'
+const REGISTRY = 'https://registry.npmjs.org'
 
-function git(...args) {
-  return execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8' }).trim()
+const warnings = []
+const warn = message => {
+  warnings.push(message)
+  console.warn(`warning: ${message}`)
+}
+
+/** GET JSON with a timeout; throws on a non-2xx response or unparsable body. */
+async function fetchJson(url, { timeoutMs = 15000 } = {}) {
+  const response = await fetch(url, {
+    // The registry sits behind a CDN that can keep serving the previous
+    // packument for several minutes after a publish, so never take a cached one.
+    cache: 'no-store',
+    headers: { 'cache-control': 'no-cache' },
+    signal: AbortSignal.timeout(timeoutMs),
+  })
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${url}`)
+  return response.json()
+}
+
+/** Descending SemVer order; a prerelease sorts below its release. */
+function compareVersions(a, b) {
+  const parse = value => {
+    const [core, ...pre] = String(value).split('-')
+    return { core: core.split('.').map(part => Number.parseInt(part, 10) || 0), pre: pre.join('-') }
+  }
+  const left = parse(a)
+  const right = parse(b)
+  for (let index = 0; index < 3; index += 1) {
+    const diff = (right.core[index] ?? 0) - (left.core[index] ?? 0)
+    if (diff !== 0) return diff
+  }
+  if (left.pre === right.pre) return 0
+  if (left.pre === '') return -1
+  if (right.pre === '') return 1
+  return left.pre < right.pre ? 1 : -1
 }
 
 const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-
-const commit = git('rev-parse', 'HEAD')
-const publishTimestamp = Number(git('log', '-1', '--format=%ct'))
-const status = git('status', '--porcelain')
-if (status !== '') {
-  console.warn('warning: working tree is dirty; the index pins HEAD and ignores uncommitted files')
-}
-if (!/^[0-9a-f]{40}$/.test(commit)) {
-  throw new Error(`unexpected commit id: ${commit}`)
-}
 const enginesDsh = manifest.engines?.dsh
 if (typeof enginesDsh !== 'string' || enginesDsh.trim() === '') {
   throw new Error('package.json must declare engines.dsh')
 }
 if (manifest.dsh?.bundle?.patch === undefined) {
   throw new Error('package.json must declare dsh.bundle.patch for market installation')
+}
+
+const packument = await fetchJson(`${REGISTRY}/${manifest.name.replace('/', '%2f')}?ts=${Date.now()}`)
+const published = Object.entries(packument.versions ?? {})
+  .filter(([, value]) => value?.dsh?.bundle?.patch !== undefined && value.deprecated === undefined)
+  .map(([version, value]) => {
+    const seconds = Math.floor(Date.parse(packument.time?.[version] ?? '') / 1000)
+    return {
+      version,
+      publishTimestamp: Number.isFinite(seconds) ? seconds : 0,
+      source: { type: 'npm' },
+      engines: { dsh: typeof value.engines?.dsh === 'string' ? value.engines.dsh : enginesDsh },
+    }
+  })
+  .sort((left, right) => compareVersions(left.version, right.version))
+
+if (published.length === 0) {
+  throw new Error(`${manifest.name} has no published, non-deprecated version that declares dsh.bundle`)
+}
+if (!published.some(entry => entry.version === manifest.version) && process.env.MARKET_INDEX_ALLOW_UNPUBLISHED !== '1') {
+  throw new Error(
+    `package.json version ${manifest.version} is not published on npm; publish it first ` +
+      `(or set MARKET_INDEX_ALLOW_UNPUBLISHED=1 to advertise it anyway)`,
+  )
 }
 
 const index = {
@@ -52,7 +104,7 @@ const index = {
   },
   description: {
     en: 'Bundles published by lizhijie429 for DeepSeek Harness.',
-    zh: 'lizhijie429 发布的 DeepSeek Harness 插件。',
+    zh: 'lizhijie429 发布给 DeepSeek Harness 使用的组合包。',
   },
   plugins: [
     {
@@ -67,30 +119,12 @@ const index = {
       },
       icon: 'icons/task-notifier.svg',
       author: 'lizhijie429',
-      homepage: manifest.homepage,
-      repository: {
-        url: 'https://github.com/lizhijie429/dsh-task-notifier',
-      },
+      homepage: `${REPO_URL}#readme`,
+      repository: { url: REPO_URL },
       metadata: {
         keywords: manifest.keywords ?? [],
       },
-      'dist-tags': {
-        latest: manifest.version,
-      },
-      versions: [
-        {
-          version: manifest.version,
-          publishTimestamp,
-          source: {
-            type: 'git',
-            url: 'https://github.com/lizhijie429/dsh-task-notifier',
-            commit,
-          },
-          engines: {
-            dsh: enginesDsh,
-          },
-        },
-      ],
+      versions: published,
     },
   ],
 }
@@ -100,5 +134,6 @@ copyFileSync(join(ROOT, 'assets', 'plugin-icon.svg'), join(DOCS, 'icons', 'task-
 writeFileSync(join(DOCS, 'index.json'), `${JSON.stringify(index, null, 2)}\n`, 'utf8')
 writeFileSync(join(DOCS, '.nojekyll'), '', 'utf8')
 
-console.log(`wrote docs/index.json (${manifest.name}@${manifest.version} -> ${commit})`)
+console.log(`wrote docs/index.json (${manifest.name} @ ${published.map(entry => entry.version).join(', ')})`)
+if (warnings.length > 0) console.log(`${warnings.length} warning(s)`)
 console.log(`serve it over https and subscribe to ${INDEX_URL}`)

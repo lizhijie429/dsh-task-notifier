@@ -6,6 +6,7 @@ import path from 'node:path'
 import { apply } from '../index.mjs'
 
 const MOUNT_KEY = Symbol.for('dsh-task-notifier.mount')
+const MIGRATION_KEY = Symbol.for('dsh-task-notifier.migration')
 
 // Mounting resolves the user-level state directory; point it at a throwaway home
 // so the suite never reads or writes the developer's real `~/.dsh`.
@@ -79,6 +80,72 @@ test('a failed lifecycle registration releases the mount latch', () => {
     assert.ok(retry.labels.includes('task-notifier.lifecycle()'))
     disposeAll(retry)
   } finally {
+    delete globalThis[MOUNT_KEY]
+  }
+})
+
+test('a legacy settings sidecar is migrated into the profile config on mount', async () => {
+  delete globalThis[MOUNT_KEY]
+  const stateDir = path.join(process.env.DSH_HOME, 'task-notifier')
+  fs.mkdirSync(stateDir, { recursive: true })
+  const sidecar = path.join(stateDir, 'user-settings.json')
+  fs.writeFileSync(sidecar, JSON.stringify({ reminderMs: 120000 }), 'utf8')
+  const edits = []
+  try {
+    const ctx = makeCtx()
+    ctx.fiber = { entry: { options: { id: 'task-notifier' } } }
+    const configEditor = {
+      async edit(entry, change) {
+        edits.push({ entry, next: change({ titlePrefix: 'DSH' }) })
+      },
+    }
+    ctx.get = (name) => (name === 'configEditor' ? configEditor : undefined)
+    apply(ctx, { channel: 'log', logFile: false })
+    // The migration is deferred one macrotask so the plugin fiber is ACTIVE.
+    for (let attempt = 0; attempt < 50 && !fs.existsSync(`${sidecar}.migrated`); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    assert.equal(edits.length, 1)
+    assert.deepEqual(edits[0].next, { titlePrefix: 'DSH', reminderMs: 120000 })
+    assert.equal(fs.existsSync(sidecar), false)
+    assert.equal(fs.existsSync(`${sidecar}.migrated`), true)
+    disposeAll(ctx)
+  } finally {
+    fs.rmSync(stateDir, { recursive: true, force: true })
+    delete globalThis[MIGRATION_KEY]
+    delete globalThis[MOUNT_KEY]
+  }
+})
+
+test('a sidecar that cannot be migrated never overrides the runtime config', async () => {
+  delete globalThis[MOUNT_KEY]
+  const stateDir = path.join(process.env.DSH_HOME, 'task-notifier')
+  fs.mkdirSync(stateDir, { recursive: true })
+  const sidecar = path.join(stateDir, 'user-settings.json')
+  fs.writeFileSync(sidecar, JSON.stringify({ notifyOnStart: true, notifyOnComplete: false }), 'utf8')
+  try {
+    const ctx = makeCtx()
+    // No configEditor / fiber: the migration is skipped and the file is kept.
+    apply(ctx, { channel: 'log' })
+    for (let attempt = 0; attempt < 50 && !fs.existsSync(path.join(stateDir, 'task-notifier.log')); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    disposeAll(ctx)
+    assert.equal(fs.existsSync(sidecar), true, 'a skipped migration keeps the user data')
+    const lines = fs
+      .readFileSync(path.join(stateDir, 'task-notifier.log'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    const mounted = lines.find((entry) => entry.event === 'plugin.mounted')
+    assert.ok(mounted, 'the mount was logged')
+    assert.equal(mounted.data.config.notifyOnStart, false, 'the profile config wins over the sidecar')
+    assert.equal(mounted.data.config.notifyOnComplete, true)
+    assert.ok(lines.some((entry) => entry.event === 'settings.migration.skipped'))
+  } finally {
+    fs.rmSync(stateDir, { recursive: true, force: true })
+    delete globalThis[MIGRATION_KEY]
     delete globalThis[MOUNT_KEY]
   }
 })

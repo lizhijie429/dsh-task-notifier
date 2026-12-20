@@ -160,6 +160,17 @@ test('the model preview stays hidden by default', async () => {
   assert.doesNotMatch(harness.notifications[0].body, /SECRET/)
 })
 
+test('enabled=false keeps the observer silent and never continues', async () => {
+  const { agent, calls } = makeAgent()
+  const harness = makeObserver({ agent, config: makeConfig({ enabled: false, notifyOnStart: true }) })
+  harness.session = makeSession()
+  const { notifications } = await driveFailure(harness, { turn: 1, retries: [5] })
+  await goIdle(harness)
+  assert.equal(notifications.length, 0)
+  assert.equal(calls.length, 0)
+  assert.ok(harness.fileLogs.some((entry) => entry.event === 'plugin.disabled'))
+})
+
 test('retry-exhausted failure admits the continuation prompt on the idle edge', async () => {
   const { agent, calls } = makeAgent()
   const harness = makeObserver({ agent })
@@ -193,8 +204,8 @@ test('non-retryable failure is reported without continuing', async () => {
 
 test('a transport failure without any retry event still continues', async () => {
   // 2026-11-04: the network dropped before the model answered; the turn ended
-  // with TRANSPORT after the built-in retry budget, so the continuation must be
-  // admitted even with `requireRetryExhausted` off and no llm/retry evidence.
+  // with TRANSPORT and no `llm/retry` evidence at all. No scheduled retry means
+  // the built-in budget was already exhausted, so strict mode still continues.
   const { agent, calls } = makeAgent()
   const harness = makeObserver({ agent })
   harness.session = makeSession()
@@ -209,9 +220,27 @@ test('a transport failure without any retry event still continues', async () => 
   assert.equal(calls.length, 1)
 })
 
-test('a provider model-request failure without retries continues', async () => {
+test('a failure code outside the DSH 0.3 default set is reported without continuing', async () => {
   const { agent, calls } = makeAgent()
   const harness = makeObserver({ agent })
+  harness.session = makeSession()
+  const { notifications } = await driveFailure(harness, {
+    turn: 1,
+    retries: [],
+    code: 'PI_AI_ERROR',
+    message: 'rpc error: code = Unknown',
+  })
+  assert.match(notifications[0].body, /未自动继续：失败不属于可继续的类型/)
+  await goIdle(harness)
+  assert.equal(calls.length, 0)
+})
+
+test('a user-added failure code continues again', async () => {
+  const { agent, calls } = makeAgent()
+  const harness = makeObserver({
+    agent,
+    config: makeConfig({ autoContinue: { retryableCodes: ['PI_AI_ERROR'] } }),
+  })
   harness.session = makeSession()
   const { notifications } = await driveFailure(harness, {
     turn: 1,
@@ -224,8 +253,8 @@ test('a provider model-request failure without retries continues', async () => {
   assert.equal(calls.length, 1)
 })
 
-test('the DSH 0.3 malformed-response, stream-closed and tool-argument codes continue', async () => {
-  for (const code of ['MALFORMED_RESPONSE', 'STREAM_CLOSED', 'INVALID_TOOL_ARGUMENTS']) {
+test('the DSH 0.3 default budget continues INVALID_TOOL_ARGUMENTS but not the retired codes', async () => {
+  for (const code of ['INVALID_TOOL_ARGUMENTS']) {
     const { agent, calls } = makeAgent()
     const harness = makeObserver({ agent })
     harness.session = makeSession()
@@ -238,6 +267,20 @@ test('the DSH 0.3 malformed-response, stream-closed and tool-argument codes cont
     assert.match(notifications[0].body, /已排队「继续」（1\/3）/, `${code} queues a continuation`)
     await goIdle(harness)
     assert.equal(calls.length, 1, `${code} sends one continuation`)
+  }
+  for (const code of ['MALFORMED_RESPONSE', 'STREAM_CLOSED']) {
+    const { agent, calls } = makeAgent()
+    const harness = makeObserver({ agent })
+    harness.session = makeSession()
+    const { notifications } = await driveFailure(harness, {
+      turn: 1,
+      retries: [],
+      code,
+      message: 'provider response broke',
+    })
+    assert.match(notifications[0].body, /未自动继续：失败不属于可继续的类型/, `${code} no longer continues by default`)
+    await goIdle(harness)
+    assert.equal(calls.length, 0, `${code} sends no continuation`)
   }
 })
 
@@ -597,9 +640,9 @@ test('durable session titles label notifications', async () => {
   assert.match(harness.notifications[0].body, /Git push privacy audit/)
 })
 
-test('a plugin mounted mid-turn still continues a network failure', async () => {
+test('with strict mode off a plugin mounted mid-turn still continues a network failure', async () => {
   const { agent, calls } = makeAgent()
-  const harness = makeObserver({ agent })
+  const harness = makeObserver({ agent, config: makeConfig({ autoContinue: { requireRetryExhausted: false } }) })
   harness.session = makeSession()
   // The plugin mounted after turn/start: only the terminal event is observed.
   harness.observer.onSessionEvent(

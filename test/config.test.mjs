@@ -8,6 +8,7 @@ test('defaults are enabled and use the documented continuation prompt', () => {
   assert.equal(config.notifyOnComplete, true)
   assert.equal(config.notifyOnError, true)
   assert.equal(config.notifyOnAbort, false)
+  assert.equal(config.enabled, true, 'the master switch is on by default')
   assert.equal(config.channel, 'auto')
   assert.equal(config.windowsAppId, 'DSH.TaskNotifier')
   assert.equal(config.windowsAppName, 'DSH')
@@ -33,7 +34,7 @@ test('patch config overrides defaults without losing sibling fields', () => {
   assert.equal(config.autoContinue.maxAttempts, 1)
   // Unspecified nested fields keep their defaults.
   assert.equal(config.autoContinue.cooldownMs, 5000)
-  assert.equal(config.autoContinue.requireRetryExhausted, false, 'network/model failures continue by default')
+  assert.equal(config.autoContinue.requireRetryExhausted, true, 'only exhausted retry budgets continue by default')
   assert.equal(config.notifyOnApproval, true, 'pending approvals are notified by default')
   assert.equal(config.approvalGraceMs, 1000)
   assert.equal(config.notifyOnQuestion, true, 'pending user questions are notified by default')
@@ -82,13 +83,10 @@ test('invalid values fall back to defaults and report warnings', () => {
   assert.deepEqual(config.autoContinue.retryableCodes, [
     'EMPTY_RESPONSE',
     'INVALID_TOOL_ARGUMENTS',
-    'MALFORMED_RESPONSE',
-    'STREAM_CLOSED',
     'RATE_LIMIT',
     'SERVER',
     'TIMEOUT',
     'TRANSPORT',
-    'PI_AI_ERROR',
   ])
   assert.equal(config.logFile, false)
   assert.ok(warnings.length >= 4)
@@ -130,13 +128,10 @@ test('the pre-0.9.1 default code list is upgraded on load', () => {
   assert.deepEqual(config.autoContinue.retryableCodes, [
     'EMPTY_RESPONSE',
     'INVALID_TOOL_ARGUMENTS',
-    'MALFORMED_RESPONSE',
-    'STREAM_CLOSED',
     'RATE_LIMIT',
     'SERVER',
     'TIMEOUT',
     'TRANSPORT',
-    'PI_AI_ERROR',
   ])
   assert.ok(warnings.some((warning) => warning.includes('pre-0.9.1')))
 })
@@ -154,7 +149,7 @@ const LEGACY_0_9_1_CODES = [
   'PI_AI_ERROR',
 ]
 
-test('the 0.9.1 default code list gains the DSH 0.3 codes on load', () => {
+test('the 0.9.1 default code list is upgraded on load', () => {
   const { config, warnings } = normalizeConfig(
     { autoContinue: { retryableCodes: [...LEGACY_0_9_1_CODES].reverse() } },
     '/p',
@@ -162,15 +157,42 @@ test('the 0.9.1 default code list gains the DSH 0.3 codes on load', () => {
   assert.deepEqual(config.autoContinue.retryableCodes, [
     'EMPTY_RESPONSE',
     'INVALID_TOOL_ARGUMENTS',
-    'MALFORMED_RESPONSE',
-    'STREAM_CLOSED',
     'RATE_LIMIT',
     'SERVER',
     'TIMEOUT',
     'TRANSPORT',
-    'PI_AI_ERROR',
   ])
   assert.ok(warnings.some((warning) => warning.includes('the 0.9.1 defaults')))
+})
+
+// The list 0.11/0.12 persisted; 0.13.0 narrowed the default set to the six
+// codes DSH 0.3 retries by default.
+const LEGACY_0_12_CODES = [
+  'EMPTY_RESPONSE',
+  'INVALID_TOOL_ARGUMENTS',
+  'MALFORMED_RESPONSE',
+  'STREAM_CLOSED',
+  'RATE_LIMIT',
+  'SERVER',
+  'TIMEOUT',
+  'TRANSPORT',
+  'PI_AI_ERROR',
+]
+
+test('the 0.12 default code list is upgraded to the DSH 0.3 default set on load', () => {
+  const { config, warnings } = normalizeConfig(
+    { autoContinue: { retryableCodes: [...LEGACY_0_12_CODES].reverse() } },
+    '/p',
+  )
+  assert.deepEqual(config.autoContinue.retryableCodes, [
+    'EMPTY_RESPONSE',
+    'INVALID_TOOL_ARGUMENTS',
+    'RATE_LIMIT',
+    'SERVER',
+    'TIMEOUT',
+    'TRANSPORT',
+  ])
+  assert.ok(warnings.some((warning) => warning.includes('the 0.12.0 defaults')))
 })
 
 test('a customized code list is respected as-is', () => {
@@ -274,7 +296,7 @@ test('locale, reminder and click target normalize defensively', () => {
   assert.ok(invalid.warnings.some((warning) => warning.includes('clickUrl')))
 
   const auto = normalizeConfig({ locale: 'auto' }, '/p')
-  assert.ok(['zh', 'en'].includes(auto.config.locale))
+  assert.equal(auto.config.locale, 'auto', 'normalization keeps auto so a settings save cannot pin a language')
 
   assert.equal(normalizeConfig({ titleSessionLabel: false }, '/p').config.titleSessionLabel, false)
   const badTitle = normalizeConfig({ titleSessionLabel: 'yes' }, '/p')

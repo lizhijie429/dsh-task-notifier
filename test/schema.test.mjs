@@ -21,14 +21,69 @@ test('config schema defaults use the DSH 0.3 retryable codes', () => {
   assert.deepEqual(codes, [
     'EMPTY_RESPONSE',
     'INVALID_TOOL_ARGUMENTS',
-    'MALFORMED_RESPONSE',
-    'STREAM_CLOSED',
     'RATE_LIMIT',
     'SERVER',
     'TIMEOUT',
     'TRANSPORT',
-    'PI_AI_ERROR',
   ])
+})
+
+test('strict continuation and the master switch are the defaults', () => {
+  const parsed = Config({})
+  const auto = parsed.autoContinue ?? {}
+  assert.equal(unwrapVolatile(auto.requireRetryExhausted) ?? auto.requireRetryExhausted, true)
+  assert.equal(unwrapVolatile(parsed.enabled) ?? parsed.enabled, true)
+})
+
+/** Collect every field path whose nearest schema node is volatile. */
+function volatilePaths(schema, path = []) {
+  const paths = []
+  if (schema.meta?.volatile === true) paths.push(path.join('.'))
+  for (const [key, child] of Object.entries(schema.dict ?? {})) {
+    paths.push(...volatilePaths(child, [...path, key]))
+  }
+  return paths
+}
+
+test('the settings form ships volatile fields only, and mount-time options are ordinary', () => {
+  const volatile = new Set(volatilePaths(Config))
+  // Edited through the ConfigForm and applied without a remount.
+  for (const field of [
+    'enabled',
+    'notifyOnStart',
+    'notifyOnComplete',
+    'notifyOnError',
+    'notifyOnAbort',
+    'notifyOnStep',
+    'notifySubagents',
+    'notifyOnApproval',
+    'approvalGraceMs',
+    'notifyOnQuestion',
+    'questionGraceMs',
+    'locale',
+    'reminderMs',
+    'reminderMax',
+    'actionSound',
+    'clickUrl',
+    'titleSessionLabel',
+    'privacyMode',
+    'titlePrefix',
+    'maxBodyChars',
+    'includePreview',
+    'autoContinue.enabled',
+    'autoContinue.message',
+    'autoContinue.maxAttempts',
+    'autoContinue.cooldownMs',
+    'autoContinue.requireRetryExhausted',
+    'autoContinue.respectProviderRetryAfter',
+    'autoContinue.retryableCodes',
+  ]) {
+    assert.equal(volatile.has(field), true, `${field} must stay volatile`)
+  }
+  // Consumed when the plugin mounts: a profile-patch option that remounts.
+  for (const field of ['channel', 'windowsAppId', 'windowsAppName', 'logFile']) {
+    assert.equal(volatile.has(field), false, `${field} is a mount-time option, not a form field`)
+  }
 })
 
 test('config schema rejects out-of-range values before apply', () => {

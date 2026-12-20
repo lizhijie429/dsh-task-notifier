@@ -6,7 +6,7 @@
   },
   "description": {
     "en": "Bundles published by lizhijie429 for DeepSeek Harness.",
-    "zh": "lizhijie429 发布的 DeepSeek Harness 插件。"
+    "zh": "lizhijie429 发布给 DeepSeek Harness 使用的组合包。"
   },
   "plugins": [
     {
@@ -41,20 +41,75 @@
           "approvals"
         ]
       },
-      "dist-tags": {
-        "latest": "0.10.2"
-      },
       "versions": [
         {
-          "version": "0.10.2",
-          "publishTimestamp": 1797682652,
+          "version": "0.12.0",
+          "publishTimestamp": 1797694115,
           "source": {
-            "type": "git",
-            "url": "https://github.com/lizhijie429/dsh-task-notifier",
-            "commit": "1ee5564146166da5d79d77b8276889e988ba0dca"
+            "type": "npm"
           },
           "engines": {
             "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "0.11.1",
+          "publishTimestamp": 1797689265,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "0.11.0",
+          "publishTimestamp": 1797687161,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "0.10.2",
+          "publishTimestamp": 1797681785,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "0.10.1",
+          "publishTimestamp": 1797674958,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "0.10.0",
+          "publishTimestamp": 1797670131,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "0.9.0",
+          "publishTimestamp": 1794839375,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-0 <0.3.0"
           }
         }
       ]

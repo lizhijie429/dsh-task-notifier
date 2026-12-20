@@ -23,3 +23,24 @@ test('unknown or missing configuration falls back to Chinese', () => {
   assert.equal(messagesFor('en').session, 'Session')
   assert.equal(messagesFor('zh').session, '会话')
 })
+
+test('auto is resolved when copy is selected, not when config is normalized', () => {
+  const saved = {
+    DSH_LOCALE: process.env.DSH_LOCALE,
+    LC_ALL: process.env.LC_ALL,
+    LC_MESSAGES: process.env.LC_MESSAGES,
+    LANG: process.env.LANG,
+  }
+  try {
+    for (const key of Object.keys(saved)) delete process.env[key]
+    process.env.LANG = 'zh_CN.UTF-8'
+    assert.equal(messagesFor('auto').session, '会话')
+    process.env.LANG = 'en_US.UTF-8'
+    assert.equal(messagesFor('auto').session, 'Session')
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+})

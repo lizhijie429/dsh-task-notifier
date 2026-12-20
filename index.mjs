@@ -12,18 +12,20 @@
  * The host half has no dependencies beyond Node built-ins (the browser settings
  * half and the vendored Config schema live beside it and are only loaded by the
  * matching DSH subsystems), so it installs from npm without a build step. Mutable
- * state (settings sidecar, debug log) lives in the user-level state directory,
- * never inside the package: an update replaces the package directory.
+ * state (debug log, plus the retired settings sidecar until it is migrated)
+ * lives in the user-level state directory, never inside the package: an update
+ * replaces the package directory. Settings persistence itself belongs to DSH's
+ * profile config (`ConfigEditor` + the volatile config chain); the sidecar is
+ * migrated into the profile once and is never applied at runtime again.
  *
  * @module dsh-task-notifier
  */
 
 import { fileURLToPath } from 'node:url'
 import { cloneConfig, normalizeConfig, unwrapConfig } from './lib/config.mjs'
-import { registerConfigApi } from './lib/config-api.mjs'
 import { createFileLog } from './lib/file-log.mjs'
 import { resolveStateDir } from './lib/state-dir.mjs'
-import { mergeUserSettings, readUserSettings, deleteUserSettings, writeUserSettings } from './lib/user-settings.mjs'
+import { hasUserSettings, migrateUserSettings } from './lib/settings-migration.mjs'
 import { createNotifier, resolveChannel, resolveEffectiveChannel } from './lib/notify.mjs'
 import { TaskObserver } from './lib/observer.mjs'
 import { registerWindowsAppId, resolveWindowsIconPath, resolveWindowsImagePath } from './lib/win-appid.mjs'
@@ -53,6 +55,15 @@ const PLUGIN_DIR = fileURLToPath(new URL('.', import.meta.url))
 const MOUNT_KEY = Symbol.for('dsh-task-notifier.mount')
 
 /**
+ * Process-wide latch for the one-time settings migration. A successful write
+ * triggers a Loader reload (the migrated config contains mount-time fields),
+ * which would otherwise start a second migration from the still-present
+ * sidecar. `Symbol.for` survives module reloads for the same reason as
+ * {@link MOUNT_KEY}.
+ */
+const MIGRATION_KEY = Symbol.for('dsh-task-notifier.migration')
+
+/**
  * Mount the turn observer.
  * @param {any} ctx - Cordis context of the profile/host plugin tree.
  * @param {unknown} rawConfig - the `config:` block of the loader entry.
@@ -73,19 +84,20 @@ export function apply(ctx, rawConfig) {
     return
   }
 
-  // Settings and the debug log must survive `pnpm`/`npm` updating the package,
-  // so they live under the DSH home instead of the installed plugin directory.
+  // The debug log (and the retired settings sidecar until it is migrated) must
+  // survive `pnpm`/`npm` updating the package, so they live under the DSH home
+  // instead of the installed plugin directory. Settings themselves belong to
+  // the DSH profile config.
   const stateDir = resolveStateDir()
   const baseRaw = unwrapConfig(rawConfig)
-  const initialUserSettings = readUserSettings(stateDir, (message) => log('warn', message))
-  let revision = 0
   const { config: normalizedConfig, warnings } = normalizeConfig(
-    mergeUserSettings(baseRaw, initialUserSettings),
+    baseRaw,
     stateDir,
   )
   // The settings service edits `.volatile()` fields without remounting the
   // plugin. Keep one mutable snapshot that the file log, notifier and observer
-  // all share, and refresh it in place on loader/volatile-update or a GUI save.
+  // all share, and refresh it in place on loader/volatile-update (which a
+  // settings-form save also emits).
   const config = cloneConfig(normalizedConfig)
   const fileLog = createFileLog({ config, logger: { warn: (message) => log('warn', message) } })
   for (const warning of warnings) {
@@ -155,26 +167,24 @@ export function apply(ctx, rawConfig) {
 
   const observer = new TaskObserver({ config, log, fileLog, notifier, agents: agentRegistry })
 
-  // `.volatile()` Config fields (the whole schema) are committed into the
+  // `.volatile()` Config fields are committed into the
   // running entry without a remount; refresh the shared snapshot so the
   // observer and notifier read the new values on their next event. Mount-scoped
   // decisions (channel probe, Windows AUMID registration, the log file handle)
   // intentionally keep the values chosen at mount.
   const reloadVolatileConfig = () => {
     try {
-      const merged = mergeUserSettings(
-        unwrapConfig(rawConfig),
-        readUserSettings(stateDir, (message) => log('warn', message)),
-      )
-      const next = normalizeConfig(merged, stateDir)
+      const next = normalizeConfig(unwrapConfig(rawConfig), stateDir)
       Object.assign(config, cloneConfig(next.config))
-      revision += 1
       for (const warning of next.warnings) {
         log('warn', `config: ${warning}`)
         fileLog('config.warning', { warning })
       }
       fileLog('config.volatile-update', { config: sanitizedConfig(config) })
-      log('info', `config updated live (reminderMs=${config.reminderMs}, reminderMax=${config.reminderMax})`)
+      log(
+        'info',
+        `config updated live (enabled=${String(config.enabled)}, reminderMs=${config.reminderMs}, reminderMax=${config.reminderMax})`,
+      )
     } catch (error) {
       const message = String(error?.message ?? error)
       log('warn', `config.volatile-update failed: ${message}`)
@@ -199,40 +209,51 @@ export function apply(ctx, rawConfig) {
     }
   }
 
-  // Graphical settings API. The page edits this plugin's own volatile config,
-  // which DSH's settings service does not own, so it saves into the user-level
-  // settings sidecar and this handler applies the validated config to the
-  // shared runtime snapshot.
-  const publicConfig = () => cloneConfig(config)
-  const saveUserConfig = (raw) => {
-    const next = normalizeConfig(mergeUserSettings(baseRaw, raw), stateDir)
-    writeUserSettings(stateDir, next.config)
-    Object.assign(config, cloneConfig(next.config))
-    revision += 1
-    for (const warning of next.warnings) {
-      log('warn', `settings: ${warning}`)
-      fileLog('config.warning', { warning })
+  // One-time migration of the pre-0.13 GUI settings sidecar. DSH 0.3 owns
+  // settings persistence (ConfigEditor + volatile config), so the sidecar is
+  // only copied into the profile config; from then on the profile config —
+  // never the sidecar — is what this plugin reads. The write is deferred one
+  // macrotask because `configEditor.edit()` requires the plugin's fiber to be
+  // ACTIVE, which happens after `apply()` returns.
+  if (hasUserSettings(stateDir) && globalThis[MIGRATION_KEY] !== true) {
+    const runMigration = () => {
+      let timer
+      globalThis[MIGRATION_KEY] = true
+      const release = () => {
+        if (globalThis[MIGRATION_KEY] === true) delete globalThis[MIGRATION_KEY]
+      }
+      const migrate = () => {
+        void migrateUserSettings({
+          stateDir,
+          editor: safeService(ctx, 'configEditor'),
+          entry: ctx.fiber?.entry,
+          warn: (message) => log('warn', message),
+          log: (message) => log('info', message),
+          fileLog,
+        }).finally(release)
+      }
+      timer = setTimeout(migrate, 0)
+      if (typeof timer?.unref === 'function') timer.unref()
+      return () => {
+        clearTimeout(timer)
+        release()
+      }
     }
-    fileLog('settings.saved', { config: sanitizedConfig(config) })
-    return { config: publicConfig(), revision }
+    try {
+      if (typeof ctx.effect === 'function') {
+        ctx.effect(runMigration, 'task-notifier: settings migration')
+      } else {
+        runMigration()
+      }
+    } catch (error) {
+      log('warn', `settings migration could not be scheduled: ${String(error?.message ?? error)}`)
+    }
   }
-  const resetUserConfig = () => {
-    deleteUserSettings(stateDir)
-    const next = normalizeConfig(baseRaw, stateDir)
-    Object.assign(config, cloneConfig(next.config))
-    revision += 1
-    fileLog('settings.reset', { config: sanitizedConfig(config) })
-    return { config: publicConfig(), revision }
+
+  if (config.enabled === false) {
+    log('info', 'plugin disabled by config (enabled=false): notifications and auto-continue are skipped')
+    fileLog('plugin.disabled', { section: 'mount', config: sanitizedConfig(config) })
   }
-  registerConfigApi(ctx, {
-    get: () => ({ config: publicConfig(), revision }),
-    save: saveUserConfig,
-    reset: resetUserConfig,
-    log: (message) => {
-      log('info', message)
-      fileLog('settings.api', { message })
-    },
-  })
 
   fileLog('plugin.mounted', {
     pid: process.pid,
@@ -242,6 +263,7 @@ export function apply(ctx, rawConfig) {
     channel: notifier.channel,
     channelRequested: requestedChannel,
     channelFallback: effectiveChannel !== requestedChannel,
+    enabled: config.enabled,
     warnings: warnings.slice(),
     agentsAvailable,
     windows: {
@@ -256,7 +278,9 @@ export function apply(ctx, rawConfig) {
   })
   log(
     'info',
-    `mounted (channel=${notifier.channel}, autoContinue=${config.autoContinue.enabled ? `on/${config.autoContinue.maxAttempts}` : 'off'})`,
+    `mounted (enabled=${String(config.enabled)}, channel=${notifier.channel}, autoContinue=${
+      config.enabled !== false && config.autoContinue.enabled ? `on/${config.autoContinue.maxAttempts}` : 'off'
+    })`,
   )
 
   const mountToken = {}
@@ -327,11 +351,27 @@ function resolveLogger(ctx) {
 }
 
 /**
+ * Read an optional Cordis service without letting a missing/injected-away
+ * service break the mount.
+ * @param {any} ctx
+ * @param {string} name
+ * @returns {any}
+ */
+function safeService(ctx, name) {
+  try {
+    return ctx?.get?.(name)
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Keep the mount log readable and free of secrets.
  * @param {any} config
  */
 function sanitizedConfig(config) {
   return {
+    enabled: config.enabled,
     notifyOnStart: config.notifyOnStart,
     notifyOnComplete: config.notifyOnComplete,
     notifyOnError: config.notifyOnError,

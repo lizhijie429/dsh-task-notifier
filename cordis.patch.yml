@@ -8,6 +8,9 @@
     - id: task-notifier
       name: '@lizhijie429/dsh-task-notifier'
       config:
+        # Master switch: false keeps the plugin mounted but stops notifications
+        # and auto-continue. Editable from the settings page (volatile).
+        enabled: true
         # Which lifecycle edges produce a desktop notification.
         notifyOnStart: false
         notifyOnComplete: true
@@ -44,19 +47,23 @@
         # Hide sensitive details (approval reasons, question text, failure
         # messages) from OS notifications; the debug log keeps the full copy.
         privacyMode: false
-        # auto | windows | macos | linux | log | none
+        # auto | windows | macos | linux | log | none.
+        # Mount-time option: the channel is probed in apply(), so changing it
+        # takes a plugin reload (it is not part of the settings form).
         channel: auto
         titlePrefix: DSH
         maxBodyChars: 240
         # Keep model output out of OS notifications (lock-screen privacy).
         includePreview: false
         # Network / model-request failures re-submit this prompt to the same
-        # agent. `requireRetryExhausted: true` narrows it to exhausted budgets.
+        # agent. `requireRetryExhausted: true` (the default) narrows it to
+        # exhausted retry budgets, and `retryableCodes` defaults to the six
+        # codes DSH 0.3 retries by default.
         autoContinue:
           enabled: true
           message: 继续
           maxAttempts: 3
           cooldownMs: 5000
-          requireRetryExhausted: false
+          requireRetryExhausted: true
           # Honor providerRetryAfterMs (e.g. 429 rate limits) before retrying.
           respectProviderRetryAfter: true
