@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@lizhijie429/dsh-task-notifier — DSH 任务通知 / DSH Task Notifier</title>
-<meta name="description" content="DeepSeek Harness (DSH) Host plugin: task status notifications, approval/question reminders and auto-continue. Windows toast branded as DSH, minimal child-process environment, zero runtime dependencies, MIT.">
+<meta name="description" content="DeepSeek Harness (DSH) Host plugin: task status notifications, approval/question reminders, cross-platform click-to-open back to DSH, and auto-continue. Windows toast branded as DSH, minimal child-process environment, zero runtime dependencies, MIT.">
 <link rel="canonical" href="https://lizhijie429.github.io/dsh-task-notifier/">
 <meta name="theme-color" content="#2563eb">
 <meta property="og:type" content="website">
 <meta property="og:title" content="@lizhijie429/dsh-task-notifier — DSH Task Notifier">
-<meta property="og:description" content="任务完成/失败/审批/提问 → 系统通知，网络失败自动「继续」。Windows Toast 使用 DSH 图标与自有 AUMID；最小子进程环境；零运行时依赖；MIT。">
+<meta property="og:description" content="任务完成/失败/审批/提问 → 系统通知，三平台点击通知回到 DSH，网络失败自动「继续」。Windows Toast 使用 DSH 图标与自有 AUMID；最小子进程环境；零运行时依赖；MIT。">
 <meta property="og:url" content="https://lizhijie429.github.io/dsh-task-notifier/">
 <meta property="og:image" content="https://lizhijie429.github.io/dsh-task-notifier/assets/social-preview.png">
     <meta property="og:image:width" content="1280">
@@ -167,7 +167,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
 <main id="main">
 <div class="hero" id="top">
   <div class="wrap">
-    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.13.5 <span aria-hidden="true">·</span> MIT</p>
+    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.14.0 <span aria-hidden="true">·</span> MIT</p>
     <h1>
       <span class="i18n-zh">任务跑完、需要你点一下 —— <span class="grad">系统通知叫你</span></span>
       <span class="i18n-en">Know the moment your task needs you — <span class="grad">native notifications</span></span>
@@ -192,11 +192,11 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       </div>
     </div>
     <ul class="facts">
-      <li><span class="i18n-zh">152 个单元测试</span><span class="i18n-en">152 unit tests</span></li>
+      <li><span class="i18n-zh">231 个单元测试</span><span class="i18n-en">231 unit tests</span></li>
       <li><span class="i18n-zh">三平台 CI</span><span class="i18n-en">3-platform CI</span></li>
       <li><span class="i18n-zh">零运行时依赖</span><span class="i18n-en">Zero runtime deps</span></li>
       <li><span class="i18n-zh">Windows / macOS / Linux / 纯日志</span><span class="i18n-en">Windows / macOS / Linux / log-only</span></li>
-      <li><span class="i18n-zh">打包 33 文件 ≈215 KB</span><span class="i18n-en">33 files ≈215 KB packed</span></li>
+      <li><span class="i18n-zh">打包 36 文件 ≈249 KB</span><span class="i18n-en">36 files ≈249 KB packed</span></li>
     </ul>
   </div>
 </div>
@@ -222,8 +222,8 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
         <p><span class="i18n-zh">网络 / 模型请求失败中断任务后，在 Agent 空闲边自动发送「继续」；预算、冷却、provider 重试延迟均可配置。</span><span class="i18n-en">After a network/model-request failure interrupts a task, it submits “继续” on the agent idle edge; budget, cooldown and provider retry delay are configurable.</span></p>
       </article>
       <article class="card">
-        <h3><span class="ico" aria-hidden="true">🪟</span><span class="i18n-zh">Windows Toast 属 DSH</span><span class="i18n-en">Windows toasts branded as DSH</span></h3>
-        <p><span class="i18n-zh">挂载时注册自有 AUMID（<code>DSH.TaskNotifier</code>），Toast 顶部显示 DSH 图标与名称；点击执行 <code>dsh://open</code> 聚焦 DSH。</span><span class="i18n-en">Registers its own AUMID (<code>DSH.TaskNotifier</code>) at mount time, so the toast header shows the DSH icon and name; clicking runs <code>dsh://open</code> to focus DSH.</span></p>
+        <h3><span class="ico" aria-hidden="true">🖱️</span><span class="i18n-zh">三平台点击回到 DSH</span><span class="i18n-en">Click to return to DSH on all platforms</span></h3>
+        <p><span class="i18n-zh">Windows Toast 注册 DSH AUMID（<code>DSH.TaskNotifier</code>）并支持协议点击与“打开 DSH”按钮；macOS 优先用 <code>terminal-notifier -open</code>；Linux 用 <code>notify-send -A</code> 或 <code>gjs</code> 回退监听动作。点击后统一打开 <code>dsh://open</code> 聚焦 DSH，也可配置为 <code>http(s)</code> Web 地址。</span><span class="i18n-en">Windows toasts register the DSH AUMID (<code>DSH.TaskNotifier</code>) and use protocol activation plus an “Open DSH” button; macOS prefers <code>terminal-notifier -open</code>; Linux listens for actions through <code>notify-send -A</code> or the bundled <code>gjs</code> fallback. A click opens <code>dsh://open</code> to focus DSH, or a configured <code>http(s)</code> Web URL.</span></p>
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">🔒</span><span class="i18n-zh">隐私模式</span><span class="i18n-en">Privacy mode</span></h3>
@@ -231,7 +231,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">🛡️</span><span class="i18n-zh">最小子进程环境</span><span class="i18n-en">Minimal child-process environment</span></h3>
-        <p><span class="i18n-zh">通知子进程（PowerShell / osascript / notify-send 等）只继承桌面与区域设置白名单变量，<strong>不含任何凭据类变量</strong>。</span><span class="i18n-en">Notification helpers (PowerShell / osascript / notify-send …) inherit only a desktop/locale whitelist of variables — <strong>never credential-bearing ones</strong>.</span></p>
+        <p><span class="i18n-zh">通知子进程（PowerShell / terminal-notifier / osascript / notify-send / gjs / opener 等）只继承桌面与区域设置白名单变量，<strong>不含任何凭据类变量</strong>。</span><span class="i18n-en">Notification helpers (PowerShell / terminal-notifier / osascript / notify-send / gjs / openers …) inherit only a desktop/locale whitelist of variables — <strong>never credential-bearing ones</strong>.</span></p>
       </article>
       <article class="card">
         <h3><span class="ico" aria-hidden="true">⚙️</span><span class="i18n-zh">图形化设置页</span><span class="i18n-en">Graphical settings page</span></h3>
@@ -332,7 +332,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
           <tr><td><code>autoContinue.maxAttempts</code></td><td><code>3</code></td><td><span class="i18n-zh">每个任务最多自动继续次数（硬上限 50）</span><span class="i18n-en">Maximum auto-continues per task (hard cap 50)</span></td></tr>
           <tr><td><code>autoContinue.cooldownMs</code></td><td><code>5000</code></td><td><span class="i18n-zh">两次自动继续的最小间隔</span><span class="i18n-en">Minimum gap between two auto-continues</span></td></tr>
           <tr><td><code>autoContinue.requireRetryExhausted</code></td><td><code>true</code></td><td><span class="i18n-zh">仅在重试预算耗尽后继续；<code>false</code> 时网络类失败直接继续</span><span class="i18n-en">Continue only after the retry budget is exhausted; <code>false</code> continues transient failures directly</span></td></tr>
-          <tr><td><code>clickUrl</code></td><td><code>dsh://open</code></td><td><span class="i18n-zh">Windows Toast 点击目标（仅 dsh:/http:/https:，false 关闭）</span><span class="i18n-en">Windows toast click target (dsh:/http:/https: only, false disables)</span></td></tr>
+          <tr><td><code>clickUrl</code></td><td><code>dsh://open</code></td><td><span class="i18n-zh">三平台通知点击目标（仅 dsh:/http:/https:，false 关闭；设置页修改即时生效）</span><span class="i18n-en">Notification click target on all three platforms (dsh:/http:/https: only, false disables; applies live from Settings)</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -426,9 +426,9 @@ dsh plugin --profile web add "file:$env:USERPROFILE\.dsh\plugins\dsh-task-notifi
     </p>
     <ul class="limits">
       <li>
-        <strong><span class="i18n-zh">点击动作仅 Windows 生效</span><span class="i18n-en">Click actions are Windows-only</span></strong>
-        <span class="i18n-zh">通知不含批准 / 拒绝 / 回答按钮；Windows Toast 点击只执行 <code>dsh://open</code> 聚焦 DSH，不能定位到具体会话；macOS/Linux 的点击行为由系统决定。</span>
-        <span class="i18n-en">Notifications carry no approve/deny/answer buttons; a Windows toast click only runs <code>dsh://open</code> to focus DSH and cannot target a specific session. On macOS/Linux, click behaviour is up to the system.</span>
+        <strong><span class="i18n-zh">点击依赖平台助手与 DSH Desktop</span><span class="i18n-en">Click-to-open depends on platform helpers and DSH Desktop</span></strong>
+        <span class="i18n-zh">通知不含批准 / 拒绝 / 作答按钮；点击只打开 <code>clickUrl</code>（默认 <code>dsh://open</code>），不能定位具体会话。Windows 原生可用；macOS 需安装 <code>terminal-notifier</code>，否则回退为不可点击的通知；Linux 需 <code>notify-send</code> 0.8+ 或 <code>gjs</code> 回退（GNOME 自带）且通知守护进程支持 <code>actions</code>；无 DSH Desktop 时请把 <code>clickUrl</code> 改为 <code>http(s)</code> Web 地址。</span>
+        <span class="i18n-en">Notifications carry no approve/deny/answer buttons; clicking only opens <code>clickUrl</code> (default <code>dsh://open</code>) and cannot target a specific session. Windows works natively; macOS needs <code>terminal-notifier</code> for clicks (otherwise it falls back to a non-clickable notification); Linux needs <code>notify-send</code> 0.8+ or the <code>gjs</code> fallback (available on GNOME) with a daemon that supports <code>actions</code>. Without DSH Desktop, configure an <code>http(s)</code> Web URL instead of <code>dsh://open</code>.</span>
       </li>
       <li>
         <strong><span class="i18n-zh">调试日志保留完整正文，需脱敏</span><span class="i18n-en">Debug log keeps full copy — sanitize before sharing</span></strong>

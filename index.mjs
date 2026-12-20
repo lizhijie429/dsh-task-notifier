@@ -148,6 +148,21 @@ export function apply(ctx, rawConfig) {
     windowsIconPath,
     windowsImagePath,
   })
+  const clickConfigured = typeof config.clickUrl === 'string' && config.clickUrl !== ''
+  if (clickConfigured && effectiveChannel === 'macos' && notifier.clickMode !== 'terminal-notifier') {
+    log(
+      'warn',
+      'macOS click-to-open requires terminal-notifier (install it with "brew install terminal-notifier"); falling back to non-clickable osascript notifications',
+    )
+    fileLog('click.unavailable', { channel: effectiveChannel, mode: notifier.clickMode, reason: 'terminal-notifier-missing' })
+  } else if (clickConfigured && effectiveChannel === 'linux' && notifier.clickMode === 'plain') {
+    log(
+      'warn',
+      'Linux click-to-open needs notify-send >= 0.8 (with -A) or gjs plus a notification daemon that supports actions; falling back to non-clickable notify-send',
+    )
+    fileLog('click.unavailable', { channel: effectiveChannel, mode: notifier.clickMode, reason: 'no-action-helper' })
+  }
+
   const agentRegistry = {
     get: (sessionId) => {
       try {
@@ -263,6 +278,11 @@ export function apply(ctx, rawConfig) {
     channel: notifier.channel,
     channelRequested: requestedChannel,
     channelFallback: effectiveChannel !== requestedChannel,
+    click: {
+      target: clickConfigured ? config.clickUrl : null,
+      mode: notifier.clickMode,
+      clickable: notifier.clickable,
+    },
     enabled: config.enabled,
     warnings: warnings.slice(),
     agentsAvailable,
@@ -319,6 +339,7 @@ export function apply(ctx, rawConfig) {
         offStatus?.()
         offDisposed?.()
         observer.dispose()
+        notifier.dispose?.()
         fileLog('plugin.unmounted', { pid: process.pid })
         // Buffered JSONL lines must land before the process may drop the plugin.
         fileLog.flush?.()

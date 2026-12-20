@@ -259,6 +259,8 @@ test('field hints render as focusable label tooltips backed by aria-describedby'
   assert.match(rendered, /"type":"button","className":"ntf-info"/)
   assert.match(rendered, /"aria-label":"字段说明"/)
   assert.match(rendered, /"aria-describedby":"task-notifier-autoContinue-retryableCodes-hint"/)
+  assert.match(rendered, /"aria-describedby":"task-notifier-clickUrlText-hint"/)
+  assert.match(rendered, /terminal-notifier/)
   assert.match(rendered, /"aria-expanded":"false"/)
   assert.match(
     rendered,

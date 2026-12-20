@@ -1,3 +1,9 @@
+import { EventEmitter } from 'node:events'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
@@ -7,6 +13,7 @@ import {
   findExecutableOnPath,
   resolveChannel,
   resolveEffectiveChannel,
+  resolveWindowsPowerShell,
   runCommand,
 } from '../lib/notify.mjs'
 
@@ -21,18 +28,36 @@ test('resolveChannel maps automatic mode per platform', () => {
 })
 
 test('channel probing degrades to log when the OS helper is missing', () => {
+  const missing = { existsSync: () => false }
   assert.equal(resolveEffectiveChannel('log'), 'log')
   assert.equal(resolveEffectiveChannel('none'), 'none')
-  assert.equal(resolveEffectiveChannel('windows', 'win32', { PATH: '' }), 'log')
-  assert.equal(resolveEffectiveChannel('linux', 'linux', { PATH: '' }), 'log')
-  assert.equal(resolveEffectiveChannel('macos', 'darwin', { PATH: '' }), 'log')
+  assert.equal(resolveEffectiveChannel('windows', 'win32', { PATH: '' }, missing), 'log')
+  assert.equal(resolveEffectiveChannel('linux', 'linux', { PATH: '' }, missing), 'log')
+  assert.equal(resolveEffectiveChannel('macos', 'darwin', { PATH: '' }, missing), 'log')
   assert.equal(findExecutableOnPath('definitely-not-a-real-helper-xyz', { PATH: '' }), undefined)
   assert.ok(findExecutableOnPath('node', process.env, process.platform))
+})
+
+test('channel probing finds platform helpers in known OS directories without PATH', () => {
+  const matches = (expected) => (candidate) => candidate.replace(/\\/g, '/') === expected
+  assert.equal(
+    resolveEffectiveChannel('linux', 'linux', { PATH: '' }, { existsSync: matches('/usr/bin/notify-send') }),
+    'linux',
+  )
+  assert.equal(
+    resolveEffectiveChannel('macos', 'darwin', { PATH: '' }, { existsSync: matches('/usr/bin/osascript') }),
+    'macos',
+  )
+  assert.equal(
+    resolveEffectiveChannel('linux', 'linux', { PATH: '' }, { existsSync: matches('/snap/bin/notify-send') }),
+    'linux',
+  )
 })
 
 test('AppleScript escaping quotes, backslashes and newlines', () => {
   assert.equal(escapeAppleScript('say "hi"\\now'), 'say \\"hi\\"\\\\now')
   assert.equal(escapeAppleScript('line1\nline2'), 'line1 line2')
+  assert.equal(escapeAppleScript('bell\u0007esc\u001bdel\u007f'), 'bell esc del ')
   assert.equal(
     buildAppleScript('DSH · 任务完成', '会话：demo'),
     'display notification "会话：demo" with title "DSH · 任务完成"',
@@ -129,7 +154,7 @@ test('linux channel passes the configured application name', async () => {
     },
   })
   await notifier.dispatch({ title: 't', body: 'b' })
-  assert.equal(invocations[0].command, 'notify-send')
+  assert.ok(invocations[0].command.endsWith('notify-send'))
   assert.deepEqual(invocations[0].args.slice(0, 2), ['-a', 'MyPrefix'])
 
   const fallback = []
@@ -453,4 +478,524 @@ test('debug logs keep the full copy while the toast may be redacted', async () =
   )
   const log = logs.find((entry) => entry.event === 'notification.log')
   assert.equal(log.data.body, 'full details')
+})
+
+function fakeChild() {
+  const child = new EventEmitter()
+  child.stdout = new EventEmitter()
+  child.stderr = new EventEmitter()
+  child.kill = () => {
+    child.killed = true
+  }
+  return child
+}
+
+const TOAST_SCRIPT_PATH = fileURLToPath(new URL('../lib/win-toast.ps1', import.meta.url))
+
+test('windows click target and locale come from the live config, not mount-time state', async () => {
+  const config = { channel: 'windows', clickUrl: 'dsh://open', locale: 'en' }
+  const runs = []
+  const notifier = createNotifier({
+    config,
+    platform: 'win32',
+    run: async (command, args, options) => {
+      runs.push(options.env)
+      return { code: 0, stdout: 'TOAST_OK', stderr: '', timedOut: false }
+    },
+  })
+  await notifier.dispatch({ title: 't', body: 'b' })
+  config.clickUrl = 'https://example.invalid/workspace'
+  config.locale = 'zh'
+  await notifier.dispatch({ title: 't', body: 'b' })
+  config.clickUrl = ''
+  await notifier.dispatch({ title: 't', body: 'b' })
+
+  assert.equal(runs[0].DSH_NOTIFY_LAUNCH, 'dsh://open')
+  assert.equal(runs[0].DSH_NOTIFY_ACTION, 'Open DSH')
+  assert.equal(runs[1].DSH_NOTIFY_LAUNCH, 'https://example.invalid/workspace')
+  assert.equal(runs[1].DSH_NOTIFY_ACTION, '打开 DSH')
+  assert.equal(runs[2].DSH_NOTIFY_LAUNCH, undefined)
+  assert.equal(runs[2].DSH_NOTIFY_ACTION, undefined)
+})
+
+test('macOS uses terminal-notifier -open for clickable notifications', async () => {
+  const invocations = []
+  const notifier = createNotifier({
+    config: { channel: 'macos', clickUrl: 'dsh://open', locale: 'en', actionSound: true },
+    platform: 'darwin',
+    macHelper: { kind: 'terminal-notifier', command: '/opt/homebrew/bin/terminal-notifier' },
+    run: async (command, args) => {
+      invocations.push({ command, args })
+      return { code: 0, stdout: '', stderr: '', timedOut: false }
+    },
+  })
+  const result = await notifier.dispatch({ title: 'Approval', body: 'Check it' }, { phase: 'approval' })
+  assert.equal(notifier.clickMode, 'terminal-notifier')
+  assert.equal(notifier.clickable, true)
+  assert.equal(result.ok, true)
+  assert.equal(result.mode, 'TERMINAL_NOTIFIER')
+  assert.equal(result.clickable, true)
+  assert.equal(invocations[0].command, '/opt/homebrew/bin/terminal-notifier')
+  assert.deepEqual(invocations[0].args.slice(-4), ['-sound', 'Glass', '-open', 'dsh://open'])
+
+  const disabled = []
+  const noClick = createNotifier({
+    config: { channel: 'macos', clickUrl: '', locale: 'en' },
+    platform: 'darwin',
+    macHelper: { kind: 'terminal-notifier', command: 'terminal-notifier' },
+    run: async (command, args) => {
+      disabled.push(args)
+      return { code: 0, stdout: '', stderr: '', timedOut: false }
+    },
+  })
+  await noClick.dispatch({ title: 't', body: 'b' })
+  assert.equal(disabled[0].includes('-open'), false)
+})
+
+test('macOS falls back to osascript and reports the missing click capability', async () => {
+  const invocations = []
+  const events = []
+  const notifier = createNotifier({
+    config: { channel: 'macos', clickUrl: 'dsh://open', locale: 'en' },
+    platform: 'darwin',
+    macHelper: { kind: 'osascript', command: 'osascript' },
+    run: async (command, args) => {
+      invocations.push({ command, args })
+      return { code: 0, stdout: '', stderr: '', timedOut: false }
+    },
+    fileLog: (event, data) => events.push({ event, data }),
+  })
+  const result = await notifier.dispatch({ title: 'T', body: 'B' })
+  assert.equal(notifier.clickMode, 'osascript')
+  assert.equal(notifier.clickable, false)
+  assert.equal(result.ok, true)
+  assert.equal(result.mode, 'OSASCRIPT')
+  assert.equal(result.clickable, false)
+  assert.equal(result.degraded, true)
+  assert.equal(invocations[0].command, 'osascript')
+  assert.equal(invocations[0].args[0], '-e')
+  const sent = events.find((entry) => entry.event === 'notification.sent')
+  assert.equal(sent.data.clickable, false)
+  assert.equal(sent.data.degraded, true)
+})
+
+test('linux notify-send -A opens clickUrl when the default action is invoked', async () => {
+  const opened = []
+  const events = []
+  const children = []
+  const notifier = createNotifier({
+    config: { channel: 'linux', clickUrl: 'dsh://open', locale: 'en', titlePrefix: 'DSH' },
+    platform: 'linux',
+    linuxClickMode: 'notify-send',
+    linuxNotifySend: 'notify-send',
+    actionStartGraceMs: 1000,
+    spawn: (command, args) => {
+      const child = fakeChild()
+      child.spawnArgs = args
+      children.push(child)
+      queueMicrotask(() => {
+        child.stdout.emit('data', 'default\n')
+        child.emit('close', 0)
+      })
+      return child
+    },
+    openUrl: async (url) => {
+      opened.push(url)
+    },
+    run: async () => {
+      throw new Error('plain notify-send should not be used in action mode')
+    },
+    fileLog: (event, data) => events.push({ event, data }),
+  })
+  const result = await notifier.dispatch({ title: 'Done', body: 'Session' }, { phase: 'complete' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(notifier.clickMode, 'notify-send')
+  assert.equal(result.ok, true)
+  assert.equal(result.mode, 'NOTIFY_SEND_ACTION')
+  assert.deepEqual(opened, ['dsh://open'])
+  const args = children[0].spawnArgs
+  assert.ok(args.includes('-A'))
+  assert.ok(args.includes('default=Open DSH'))
+  assert.equal(args.includes('--'), true)
+  assert.ok(events.some((entry) => entry.event === 'notification.action'))
+  assert.ok(events.some((entry) => entry.event === 'notification.opened'))
+})
+
+test('a waiting linux action helper does not block the dispatch queue', async () => {
+  const opened = []
+  const children = []
+  const notifier = createNotifier({
+    config: { channel: 'linux', clickUrl: 'dsh://open', locale: 'en' },
+    platform: 'linux',
+    linuxClickMode: 'notify-send',
+    linuxNotifySend: 'notify-send',
+    actionStartGraceMs: 5,
+    spawn: () => {
+      const child = fakeChild()
+      children.push(child)
+      return child
+    },
+    openUrl: async (url) => {
+      opened.push(url)
+    },
+  })
+  const result = await notifier.dispatch({ title: 'T', body: 'B' }, { phase: 'complete' })
+  assert.equal(result.ok, true)
+  assert.equal(result.mode, 'NOTIFY_SEND_ACTION')
+  assert.equal(result.detail, 'waiting for action')
+
+  children[0].stdout.emit('data', 'default\n')
+  children[0].emit('close', 0)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(opened, ['dsh://open'])
+})
+
+test('legacy libnotify falls back to the gjs helper and opens on the default action', async () => {
+  const opened = []
+  const invocations = []
+  const children = []
+  const notifier = createNotifier({
+    config: { channel: 'linux', clickUrl: 'dsh://open', locale: 'en', titlePrefix: 'DSH' },
+    platform: 'linux',
+    linuxClickMode: 'gjs',
+    linuxGjs: 'gjs',
+    linuxNotifySend: 'notify-send',
+    actionStartGraceMs: 1000,
+    spawn: (command, args, options) => {
+      const child = fakeChild()
+      invocations.push({ command, args, env: options.env })
+      children.push(child)
+      queueMicrotask(() => {
+        child.stdout.emit('data', 'default\n')
+        child.emit('close', 0)
+      })
+      return child
+    },
+    openUrl: async (url) => {
+      opened.push(url)
+    },
+    run: async () => {
+      throw new Error('plain notify-send should not be used in gjs action mode')
+    },
+  })
+  const result = await notifier.dispatch({ title: 'T', body: 'B' }, { phase: 'complete' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(notifier.clickMode, 'gjs')
+  assert.equal(notifier.clickable, true)
+  assert.equal(result.ok, true)
+  assert.equal(result.mode, 'GJS_ACTION')
+  assert.deepEqual(opened, ['dsh://open'])
+  assert.equal(invocations[0].command, 'gjs')
+  assert.ok(invocations[0].args[0].endsWith('linux-notify-gjs.js'))
+  assert.equal(invocations[0].env.DSH_NOTIFY_APP_NAME, 'DSH')
+  assert.equal(invocations[0].env.DSH_NOTIFY_TITLE, 'T')
+  assert.equal(invocations[0].env.DSH_NOTIFY_BODY, 'B')
+  assert.equal(invocations[0].env.DSH_NOTIFY_ACTION, 'Open DSH')
+  assert.equal(invocations[0].env.DSH_NOTIFY_URGENCY, 'normal')
+})
+
+test('a gjs helper failure is reported without throwing or sending a duplicate', async () => {
+  const runs = []
+  const notifier = createNotifier({
+    config: { channel: 'linux', clickUrl: 'dsh://open', locale: 'en' },
+    platform: 'linux',
+    linuxClickMode: 'gjs',
+    linuxGjs: 'gjs',
+    linuxNotifySend: 'notify-send',
+    spawn: () => {
+      const child = fakeChild()
+      queueMicrotask(() => {
+        child.stderr.emit('data', 'no session bus\n')
+        child.emit('close', 1)
+      })
+      return child
+    },
+    run: async (command, args) => {
+      runs.push({ command, args })
+      return { code: 0, stdout: '', stderr: '', timedOut: false }
+    },
+  })
+  const result = await notifier.dispatch({ title: 'T', body: 'B' }, { phase: 'complete' })
+  assert.equal(result.ok, false)
+  assert.equal(result.mode, 'GJS_ACTION')
+  assert.match(result.detail, /no session bus/)
+  assert.equal(runs.length, 0)
+})
+
+test('macOS falls back to osascript when terminal-notifier fails', async () => {
+  const calls = []
+  const events = []
+  const notifier = createNotifier({
+    config: { channel: 'macos', clickUrl: 'dsh://open', locale: 'en' },
+    platform: 'darwin',
+    macHelper: {
+      kind: 'terminal-notifier',
+      command: 'terminal-notifier',
+      fallback: { kind: 'osascript', command: 'osascript', clickable: false },
+    },
+    run: async (command, args) => {
+      calls.push({ command, args })
+      if (command === 'terminal-notifier') {
+        return { code: 1, stdout: '', stderr: 'not authorized', timedOut: false }
+      }
+      return { code: 0, stdout: '', stderr: '', timedOut: false }
+    },
+    fileLog: (event, data) => events.push({ event, data }),
+  })
+  const result = await notifier.dispatch({ title: 'T', body: 'B' }, { phase: 'complete' })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].command, 'terminal-notifier')
+  assert.equal(calls[1].command, 'osascript')
+  assert.equal(calls[1].args[0], '-e')
+  assert.equal(result.ok, true)
+  assert.equal(result.mode, 'OSASCRIPT_FALLBACK')
+  assert.equal(result.clickable, false)
+  assert.equal(result.degraded, true)
+  assert.ok(events.some((entry) => entry.event === 'notification.fallback'))
+  const sent = events.find((entry) => entry.event === 'notification.sent')
+  assert.equal(sent.data.mode, 'OSASCRIPT_FALLBACK')
+})
+
+test('Windows PowerShell lookup uses SystemRoot when PATH is stripped', () => {
+  const expected = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
+  assert.equal(resolveWindowsPowerShell({ SystemRoot: 'C:\\Windows', PATH: '' }, (candidate) => candidate === expected), expected)
+  assert.equal(resolveWindowsPowerShell({ PATH: '' }, () => false), undefined)
+  assert.equal(resolveEffectiveChannel('windows', 'win32', { PATH: '', SystemRoot: 'C:\\Missing' }), 'log')
+})
+
+test('Linux action listeners are bounded and retire a non-action waiter first', async () => {
+  const children = []
+  const events = []
+  const notifier = createNotifier({
+    config: { channel: 'linux', clickUrl: 'dsh://open', locale: 'en' },
+    platform: 'linux',
+    linuxClickMode: 'notify-send',
+    linuxNotifySend: 'notify-send',
+    actionStartGraceMs: 1,
+    maxActiveWaiters: 2,
+    spawn: () => {
+      const child = fakeChild()
+      children.push(child)
+      return child
+    },
+    openUrl: async () => {},
+    fileLog: (event, data) => events.push({ event, data }),
+  })
+  await notifier.dispatch({ title: 'approval', body: 'B' }, { phase: 'approval' })
+  await notifier.dispatch({ title: 'step', body: 'B' }, { phase: 'step' })
+  await notifier.dispatch({ title: 'complete', body: 'B' }, { phase: 'complete' })
+  assert.equal(children.length, 3)
+  assert.equal(children[0].killed, undefined, 'approval listener is kept')
+  assert.equal(children[1].killed, true, 'the expendable step listener is retired')
+  assert.equal(children[2].killed, undefined, 'the newest listener stays active')
+  const retired = events.find((entry) => entry.event === 'notification.waiter.retired')
+  assert.equal(retired.data.reason, 'waiter-cap')
+  assert.equal(retired.data.phase, 'step')
+  notifier.dispose()
+  assert.equal(children[0].killed, true)
+  assert.equal(children[2].killed, true)
+})
+
+test('notification click opener falls back from xdg-open to gio open', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'task-notifier-openers-'))
+  try {
+    writeFileSync(join(dir, 'xdg-open'), '')
+    writeFileSync(join(dir, 'gio'), '')
+    const runs = []
+    const events = []
+    const notifier = createNotifier({
+      config: { channel: 'linux', clickUrl: 'dsh://open', locale: 'en' },
+      platform: 'linux',
+      env: { PATH: '' },
+      extraDirs: [dir],
+      linuxClickMode: 'notify-send',
+      linuxNotifySend: 'notify-send',
+      actionStartGraceMs: 1000,
+      spawn: () => {
+        const child = fakeChild()
+        queueMicrotask(() => {
+          child.stdout.emit('data', 'default\n')
+          child.emit('close', 0)
+        })
+        return child
+      },
+      run: async (command, args) => {
+        runs.push({ command, args })
+        if (command.endsWith('xdg-open')) {
+          return { code: 1, stdout: '', stderr: 'no handler', timedOut: false }
+        }
+        return { code: 0, stdout: '', stderr: '', timedOut: false }
+      },
+      fileLog: (event, data) => events.push({ event, data }),
+    })
+    await notifier.dispatch({ title: 'T', body: 'B' }, { phase: 'complete' })
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(runs.length, 2)
+    assert.ok(runs[0].command.endsWith('xdg-open'))
+    assert.deepEqual(runs[0].args, ['dsh://open'])
+    assert.ok(runs[1].command.endsWith('gio'))
+    assert.deepEqual(runs[1].args, ['open', 'dsh://open'])
+    assert.ok(events.some((entry) => entry.event === 'notification.opened'))
+    assert.equal(events.some((entry) => entry.event === 'notification.open.failed'), false)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+
+test('a disposed notifier suppresses further dispatches without spawning', async () => {
+  let runs = 0
+  const notifier = createNotifier({
+    config: { channel: 'windows' },
+    platform: 'win32',
+    run: async () => {
+      runs += 1
+      return { code: 0, stdout: 'TOAST_OK', stderr: '', timedOut: false }
+    },
+  })
+  notifier.dispose()
+  const result = await notifier.dispatch({ title: 'T', body: 'B' })
+  assert.equal(result.ok, false)
+  assert.equal(result.detail, 'disposed')
+  assert.equal(runs, 0)
+})
+
+test('dispose drains queued notifications without spawning helpers', async () => {
+  let runs = 0
+  let release = null
+  const notifier = createNotifier({
+    config: { channel: 'windows' },
+    platform: 'win32',
+    run: () => {
+      runs += 1
+      return new Promise((resolve) => {
+        release = resolve
+      })
+    },
+  })
+  const first = notifier.dispatch({ title: 'first', body: 'B' })
+  await new Promise((resolve) => setImmediate(resolve))
+  const second = notifier.dispatch({ title: 'second', body: 'B' })
+  const third = notifier.dispatch({ title: 'third', body: 'B' })
+  notifier.dispose()
+  const [secondResult, thirdResult] = await Promise.all([second, third])
+  assert.equal(secondResult.detail, 'disposed')
+  assert.equal(thirdResult.detail, 'disposed')
+  assert.equal(runs, 1)
+  release({ code: 0, stdout: 'TOAST_OK', stderr: '', timedOut: false })
+  const firstResult = await first
+  assert.equal(firstResult.ok, true)
+})
+
+test('NUL bytes in notification text are sanitized before reaching helpers', async () => {
+  const seen = []
+  const notifier = createNotifier({
+    config: { channel: 'windows' },
+    platform: 'win32',
+    run: async (command, args, options) => {
+      seen.push({ command, args, env: options?.env })
+      return { code: 0, stdout: 'TOAST_OK', stderr: '', timedOut: false }
+    },
+  })
+  const result = await notifier.dispatch({ title: 'a\u0000b', body: 'c\u0000d' })
+  assert.equal(result.ok, true)
+  assert.equal(seen[0].env.DSH_NOTIFY_TITLE, 'a b')
+  assert.equal(seen[0].env.DSH_NOTIFY_BODY, 'c d')
+})
+
+test('win-toast.ps1 keeps protocol actions, raster artwork and a clickable balloon fallback', () => {
+  const source = readFileSync(TOAST_SCRIPT_PATH, 'utf8')
+  assert.match(source, /activationType=`"protocol`"/)
+  assert.match(source, /DSH_NOTIFY_LAUNCH/)
+  assert.match(source, /DSH_NOTIFY_ACTION/)
+  assert.match(source, /BalloonTipClicked/)
+  assert.match(source, /Start-Process -FilePath \$script:balloonLaunch/)
+  assert.match(source, /ShowBalloonTip\(5000\)/)
+  assert.match(source, /DSH_NOTIFY_DRY_RUN/)
+  assert.match(source, /appLogoOverride only accepts raster images/)
+  assert.equal(/[^\x00-\x7F]/.test(source), false, 'Windows PowerShell 5.1 must parse this script without a UTF-8 BOM')
+})
+
+test('win-toast.ps1 parses under Windows PowerShell', { skip: process.platform !== 'win32' }, () => {
+  // Run in a throwaway directory and supply the basic Windows root variables:
+  // a stripped environment can make PowerShell/CLR cache files relative to cwd.
+  const workDir = mkdtempSync(join(tmpdir(), 'task-notifier-ps-'))
+  try {
+    const escaped = TOAST_SCRIPT_PATH.replace(/'/g, "''")
+    const command = [
+      '$errors = $null; $tokens = $null;',
+      `[System.Management.Automation.Language.Parser]::ParseFile('${escaped}', [ref]$tokens, [ref]$errors) | Out-Null;`,
+      'if ($errors.Count -gt 0) { $errors | ForEach-Object { [Console]::Error.WriteLine($_.Message) }; exit 1 }',
+    ].join(' ')
+    const env = { ...process.env }
+    if (!env.SystemRoot) env.SystemRoot = 'C:\\Windows'
+    if (!env.SystemDrive) env.SystemDrive = 'C:'
+    if (!env.windir) env.windir = env.SystemRoot
+    const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
+      encoding: 'utf8',
+      timeout: 15_000,
+      cwd: workDir,
+      env,
+    })
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+  } finally {
+    rmSync(workDir, { recursive: true, force: true })
+  }
+})
+test('win-toast.ps1 dry-run emits valid escaped protocol XML and raster-only artwork', { skip: process.platform !== 'win32' }, () => {
+  const workDir = mkdtempSync(join(tmpdir(), 'task-notifier-toast-'))
+  try {
+    const env = { ...process.env }
+    if (!env.SystemRoot) env.SystemRoot = 'C:\\Windows'
+    if (!env.SystemDrive) env.SystemDrive = 'C:'
+    if (!env.windir) env.windir = env.SystemRoot
+    const png = fileURLToPath(new URL('../assets/icon.png', import.meta.url))
+    const ico = fileURLToPath(new URL('../assets/tray.ico', import.meta.url))
+    const first = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', TOAST_SCRIPT_PATH], {
+      encoding: 'utf8',
+      timeout: 15_000,
+      cwd: workDir,
+      env: {
+        ...env,
+        DSH_NOTIFY_DRY_RUN: '1',
+        DSH_NOTIFY_TITLE: 'A & B <test>',
+        DSH_NOTIFY_BODY: 'line1\nline2',
+        DSH_NOTIFY_LAUNCH: 'dsh://open?a=1&b=2',
+        DSH_NOTIFY_ACTION: 'Open & DSH',
+        DSH_NOTIFY_SOUND: '1',
+        DSH_NOTIFY_ICON: png,
+      },
+    })
+    assert.equal(first.status, 0, first.stderr || first.stdout)
+    assert.match(first.stdout, /TOAST_DRY_RUN_OK/)
+    assert.match(first.stdout, /<toast activationType="protocol" launch="dsh:\/\/open\?a=1&amp;b=2">/)
+    assert.match(first.stdout, /<text>A &amp; B &lt;test&gt;<\/text>/)
+    assert.match(first.stdout, /<text>line1\r?\nline2<\/text>/)
+    assert.match(first.stdout, /<action content="Open &amp; DSH" activationType="protocol" arguments="dsh:\/\/open\?a=1&amp;b=2"\/>/)
+    assert.match(first.stdout, /<audio src="ms-winsoundevent:Notification.Reminder" loop="false"\/>/)
+    assert.match(first.stdout, /<image placement="appLogoOverride" hint-crop="circle" src="file:\/\/\/.*assets\/icon\.png"\/>/)
+
+    const second = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', TOAST_SCRIPT_PATH], {
+      encoding: 'utf8',
+      timeout: 15_000,
+      cwd: workDir,
+      env: {
+        ...env,
+        DSH_NOTIFY_DRY_RUN: '1',
+        DSH_NOTIFY_TITLE: 'Plain',
+        DSH_NOTIFY_BODY: 'No click',
+        DSH_NOTIFY_LAUNCH: '',
+        DSH_NOTIFY_ACTION: '',
+        DSH_NOTIFY_SOUND: '0',
+        DSH_NOTIFY_ICON: ico,
+      },
+    })
+    assert.equal(second.status, 0, second.stderr || second.stdout)
+    assert.match(second.stdout, /TOAST_DRY_RUN_OK/)
+    assert.equal(second.stdout.includes('appLogoOverride'), false, 'ICO is not valid ToastGeneric artwork')
+    assert.equal(second.stdout.includes('activationType="protocol"'), false)
+    assert.equal(second.stdout.includes('<audio'), false)
+  } finally {
+    rmSync(workDir, { recursive: true, force: true })
+  }
 })

@@ -14,6 +14,7 @@ test('child helpers receive only allowlisted environment variables', () => {
     HOME: '/tmp/example-home',
     LANG: 'zh_CN.UTF-8',
     DISPLAY: ':0',
+    XAUTHORITY: '/tmp/xauth',
     DSH_CUSTOM: 'should-not-pass',
   }
   env[credentialVariable] = 'placeholder-credential-value'
@@ -23,6 +24,7 @@ test('child helpers receive only allowlisted environment variables', () => {
   assert.equal(minimal.HOME, '/tmp/example-home')
   assert.equal(minimal.LANG, 'zh_CN.UTF-8')
   assert.equal(minimal.DISPLAY, ':0')
+  assert.equal(minimal.XAUTHORITY, '/tmp/xauth')
   assert.equal(minimal.DSH_NOTIFY_TITLE, 't')
   assert.equal(minimal[credentialVariable], undefined)
   assert.equal(minimal[tokenVariable], undefined)

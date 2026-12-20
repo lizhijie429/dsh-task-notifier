@@ -23,7 +23,7 @@
 - **需要操作时提醒**：审批等待、`ask_user_question` 提问、计划模式审批；未处理时按间隔重复提醒，处理后立即停止。
 - **自动继续**：重试预算耗尽后自动发送“继续”，支持次数、冷却、失败码和 provider 重试等待配置。
 - **总开关**：一键关闭通知与自动继续，插件仍保持挂载。
-- **点击回到 DSH**：Windows Toast 支持点击和“打开 DSH”动作。
+- **点击回到 DSH**：三平台通知都支持点击打开 `clickUrl`（默认 `dsh://open`）；Windows Toast 另带“打开 DSH”动作按钮，macOS 点击需安装 `terminal-notifier`。
 - **隐私控制**：可隐藏通知正文预览、关闭提示音、限制正文长度。
 - **多平台**：Windows Toast、macOS Notification Center、Linux `notify-send`，也可只写日志。
 - **零运行时依赖**：只用 Node 内置模块。
@@ -70,6 +70,7 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 | `reminderMax` | `5` | 每个事项最多提醒次数 |
 | `privacyMode` | `false` | 系统通知隐藏敏感详情 |
 | `includePreview` | `false` | 是否附带模型输出预览 |
+| `clickUrl` | `dsh://open` | 点击通知时打开的目标；仅 `dsh:` / `http:` / `https:`，`false` 关闭点击动作 |
 | `locale` | `zh` | `zh` / `en` / `auto` |
 | `autoContinue.enabled` | `true` | 启用失败后自动继续 |
 | `autoContinue.maxAttempts` | `3` | 每个任务最多继续次数 |
@@ -82,17 +83,20 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 
 | 平台 | 实现 | 说明 |
 | --- | --- | --- |
-| Windows | 原生 Toast，失败时降级托盘气泡 | 支持点击回到 DSH；依赖 PowerShell 5.1 和系统通知权限 |
-| macOS | Notification Center | 需允许脚本发送通知 |
-| Linux | `notify-send` | 需要桌面通知守护进程 |
+| Windows | 原生 Toast，失败时降级为可点击托盘气泡 | Toast 点击走 `dsh://open` 协议并显示“打开 DSH”按钮；依赖 PowerShell 5.1 和系统通知权限 |
+| macOS | 优先 `terminal-notifier`，否则 `osascript` | `terminal-notifier` 支持点击 `-open`（`brew install terminal-notifier`，安装后重载插件或重启 DSH）；未安装或运行失败时自动回退到不可点击的 `osascript` 通知 |
+| Linux | `notify-send -A`（libnotify 0.8+），旧版回退 `gjs` | 需要桌面会话 D-Bus 和支持 `actions` 的通知守护进程；点击后由 `xdg-open` / `gio open` 打开目标；后台监听最多保留 64 个，优先淘汰进度/完成类 |
 | `log` / `none` | 只写日志 / 完全静默 | 用于调试、CI 或无桌面环境 |
 
 `channel: auto` 会按平台自动选择；对应命令不可用时回退到 `log` 并写入告警。
 
+**点击打开如何工作**：`clickUrl` 默认是 `dsh://open`。DSH Desktop 在 Windows 注册 `dsh` 协议、在 macOS 的 `open-url` 中处理 `dsh://open`、在 Linux 打包 desktop entry 中声明 `dsh` scheme，所以点击通知会被系统交回 DSH 并聚焦主窗口。Windows 由 Toast 协议激活直接完成；macOS 由 `terminal-notifier -open` 保存点击动作；Linux 由 `notify-send -A default=…` 或旧版 libnotify 的 `gjs` 助手（GNOME 自带，同一 D-Bus 连接发送 Notify 并监听 `ActionInvoked`）监听动作后调用系统 opener。若只在浏览器/Web 模式使用 DSH，可把 `clickUrl` 设为 DSH Web 地址（`http://` 或 `https://`）。
+
 ## 已知限制
 
 - 通知投递是尽力而为的异步操作，极短的 headless 任务可能只留下日志。
-- 通知不含批准 / 拒绝 / 回答按钮，实际操作仍需在 DSH 中完成。
+- 通知不含批准 / 拒绝 / 回答按钮，实际操作仍需在 DSH 中完成；点击只打开 `clickUrl`，不能定位到具体会话。
+- 点击打开依赖平台助手与协议：Windows 原生可用；macOS 需安装 `terminal-notifier`，否则（或运行失败时）回退为不可点击的 `osascript` 通知；Linux 需 `notify-send` 0.8+ 或 `gjs`（旧版 libnotify 回退，GNOME 自带；其他桌面缺少两者时降级为普通通知），且通知守护进程支持 `actions`（GNOME、KDE Plasma、dunst 支持）；无 DSH Desktop 时 `dsh://open` 没有协议处理程序，请把 `clickUrl` 改为 Web 地址。
 - 专注助手、勿扰模式或系统通知权限可能静音横幅。
 - 自动继续只处理网络 / 模型请求类临时失败；鉴权、额度、用户取消等不会继续。
 - 自动继续次数保存在内存中，DSH 进程重启后重置。

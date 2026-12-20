@@ -38,8 +38,10 @@
         # Play an audible alert for approval/question notifications (Windows
         # toast sound / macOS notification sound).
         actionSound: true
-        # Clicking the Windows toast opens this target. DSH registers the
+        # Clicking a notification opens this target. DSH registers the
         # `dsh://open` protocol and focuses the app; false disables the action.
+        # Windows uses native toast protocol activation; macOS uses
+        # terminal-notifier when installed; Linux uses notify-send -A or the gjs fallback.
         clickUrl: dsh://open
         # Append a short session label to the title (e.g. "… · 设计器任务") so
         # concurrent sessions are distinguishable; false hides it.
