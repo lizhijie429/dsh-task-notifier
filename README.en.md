@@ -1,7 +1,7 @@
 # DSH Task Notifier (dsh-task-notifier)
 
 [![npm](https://img.shields.io/npm/v/@lizhijie429/dsh-task-notifier.svg)](https://www.npmjs.com/package/@lizhijie429/dsh-task-notifier)
-[![release](https://img.shields.io/github/v/release/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
+[![release](https://img.shields.io/github/v/tag/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
 [![CI](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lizhijie429/dsh-task-notifier/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg)](https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE)
 
