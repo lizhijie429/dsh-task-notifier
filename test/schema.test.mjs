@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { Config } from '../lib/schema.mjs'
 import { cloneConfig, normalizeConfig, unwrapVolatile } from '../lib/config.mjs'
 
@@ -13,6 +14,7 @@ test('config schema accepts an empty config and documents volatile fields', () =
 test('config schema accepts clickUrl: false and nested auto-continue fields', () => {
   assert.doesNotThrow(() => Config({ clickUrl: false, autoContinue: { enabled: false, maxAttempts: 5 } }))
   assert.doesNotThrow(() => Config({ autoContinue: { retryableCodes: ['TRANSPORT'] } }))
+  assert.doesNotThrow(() => Config({ autoContinue: { retryableCodes: 'TIMEOUT, SERVER' } }))
 })
 
 test('config schema defaults use the DSH 0.3 retryable codes', () => {
@@ -86,11 +88,21 @@ test('the settings form ships volatile fields only, and mount-time options are o
   }
 })
 
+
+test('vendored schema/runtime libraries stay aligned with the verified DSH host', () => {
+  const schemastery = JSON.parse(fs.readFileSync(new URL('../vendor/schemastery/package.json', import.meta.url), 'utf8'))
+  const cosmokit = JSON.parse(fs.readFileSync(new URL('../vendor/cosmokit/package.json', import.meta.url), 'utf8'))
+  assert.equal(schemastery.version, '3.20.1')
+  assert.equal(schemastery.dependencies['@deepseek-ai/cosmokit'], '~1.10.1')
+  assert.equal(cosmokit.version, '1.10.1')
+})
+
 test('config schema rejects out-of-range values before apply', () => {
   assert.throws(() => Config({ reminderMax: 99 }))
   assert.throws(() => Config({ maxBodyChars: 10 }))
   assert.throws(() => Config({ channel: 'carrier-pigeon' }))
   assert.throws(() => Config({ autoContinue: { maxAttempts: 0 } }))
+  assert.throws(() => Config({ titlePrefix: 'x'.repeat(61) }))
 })
 
 test('normalizing a plain config keeps the runtime defaults', () => {

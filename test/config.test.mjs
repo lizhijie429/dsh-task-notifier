@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { normalizeConfig, defaultConfig } from '../lib/config.mjs'
+import { Config } from '../lib/schema.mjs'
 
 test('defaults are enabled and use the documented continuation prompt', () => {
   const { config, warnings } = normalizeConfig(undefined, 'C:\\plugins\\dsh-task-notifier')
@@ -224,6 +225,17 @@ test('privacy and provider-retry defaults are safe', () => {
   assert.equal(config.autoContinue.respectProviderRetryAfter, true)
 })
 
+test('autoContinue.maxAttempts uses the same lower bound as the Loader schema', () => {
+  const { config, warnings } = normalizeConfig({ autoContinue: { maxAttempts: 0 } }, '/p')
+  assert.equal(config.autoContinue.maxAttempts, 3)
+  assert.ok(warnings.some(message => message.includes('autoContinue.maxAttempts')))
+})
+test('a comma-separated retryableCodes string survives schema and normalization', () => {
+  const parsed = Config({ autoContinue: { retryableCodes: 'TIMEOUT, SERVER' } })
+  const { config, warnings } = normalizeConfig(parsed, '/p')
+  assert.deepEqual(config.autoContinue.retryableCodes, ['TIMEOUT', 'SERVER'])
+  assert.deepEqual(warnings, [])
+})
 test('maxAttempts accepts the documented hard limit of 50', () => {
   const { config, warnings } = normalizeConfig({ autoContinue: { maxAttempts: 50 } }, '/p')
   assert.deepEqual(warnings, [])

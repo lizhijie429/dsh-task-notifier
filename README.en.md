@@ -198,11 +198,11 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 | `reminderMs` | `60000` | Reminder interval for unanswered approvals/questions (0–3600000 ms, 0 disables) |
 | `reminderMax` | `5` | Maximum reminders per unanswered approval/question (0–10; 0 keeps only the first alert) |
 | `actionSound` | `true` | Play an alert sound for approval/question/plan-review notifications (Windows toast audio, macOS Glass sound; Linux always uses critical urgency) |
-| `clickUrl` | `dsh://open` | Windows toast click/action target; only `dsh:`/`http:`/`https:`, `false` disables |
+| `clickUrl` | `dsh://open` | Windows toast click/action target; a valid `dsh:`/`http:`/`https:` URL, `false` disables |
 | `titleSessionLabel` | `true` | Append a ≤12-character short session label to the title |
 | `privacyMode` | `false` | Hide sensitive details from OS notifications; the log stays complete |
 | `channel` | `auto` | `auto` / `windows` / `macos` / `linux` / `log` / `none`; a **mount-time option** set in the profile patch only (changing it remounts the plugin) |
-| `titlePrefix` | `DSH` | Title prefix (≤60 characters) |
+| `titlePrefix` | `DSH` | Title prefix (≤60 characters; both the settings form and loader enforce the limit) |
 | `windowsAppId` | `DSH.TaskNotifier` | Windows toast AppUserModelID; **mount-time option** (needs a remount) |
 | `windowsAppName` | `DSH` | Windows toast app name; **mount-time option** (needs a remount) |
 | `maxBodyChars` | `240` | Body truncation limit (60–2000) |
@@ -214,7 +214,7 @@ Every field can be set in the profile patch `config:` block. Unset fields fall b
 | `autoContinue.cooldownMs` | `5000` | Minimum spacing between continuations (0–600000 ms) |
 | `autoContinue.requireRetryExhausted` | `true` | `true`: only exhausted retry budgets continue; `false`: continue network/model failures directly |
 | `autoContinue.respectProviderRetryAfter` | `true` | Honor `providerRetryAfterMs` (>120 s skips) |
-| `autoContinue.retryableCodes` | `EMPTY_RESPONSE,INVALID_TOOL_ARGUMENTS,RATE_LIMIT,SERVER,TIMEOUT,TRANSPORT` | Codes eligible for continuation (case-insensitive; `HTTP_429`/`HTTP_5xx` always continue, `QUOTA` needs the user; the 0.9.0/0.9.1/0.12.0 default lists are migrated on load, a customized list is kept) |
+| `autoContinue.retryableCodes` | `EMPTY_RESPONSE,INVALID_TOOL_ARGUMENTS,RATE_LIMIT,SERVER,TIMEOUT,TRANSPORT` | Codes eligible for continuation (case-insensitive; `HTTP_429`/`HTTP_5xx` always continue, `QUOTA` needs the user). The loader accepts either a JSON array or a comma/whitespace-delimited string; the settings page writes an array. The 0.9.0/0.9.1/0.12.0 default lists are migrated on load, a customized list is kept |
 
 **Validation**: invalid values fall back to defaults with a warning; unknown keys (typos in a hand-written patch) are reported too. Warnings go to the Host log and to the debug log as `config.warning`, and are summarized in `plugin.mounted`'s `warnings`. The default failure-code list written by 0.9.0/0.9.1/0.12.0 (a pre-migration sidecar or a patch) is upgraded on load with a warning; a customized list is left untouched.
 

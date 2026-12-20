@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.13.5 — 2026-12-20
+
+- **Fixed**: `autoContinue.retryableCodes` now accepts both a JSON array and the comma/whitespace-delimited string already supported by runtime normalization and the settings form. A profile patch using `TIMEOUT,SERVER` no longer fails loader validation before normalization can run.
+- **Fixed**: `titlePrefix` is bounded to 60 characters in both the Schemastery schema and the settings form, matching the runtime truncation instead of silently changing a saved value.
+- **Fixed**: `clickUrl` is validated with the platform URL parser and restricted to `dsh:`, `http:` and `https:`, matching runtime fallback behavior.
+- **Updated**: vendored Schemastery/Cosmokit are aligned with DSH 0.3.0-rc.4 (`3.20.1` / `1.10.1`).
 ## 0.13.4 — 2026-12-20
 
 - **Dropdown popups now use DSH's shared Menu primitive**: native `<select>` controls were replaced by a button trigger plus `@deepseek-ai/dsh-client-ui-primitives/client`'s `Menu`, so the open panel now has the same rounded surface, selected check, hover treatment and keyboard navigation as General Settings → Language. The trigger keeps the 36px filled-selector styling and right-edge alignment. The client dependency is declared explicitly in `dsh.client.inject`.

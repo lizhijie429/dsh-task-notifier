@@ -107,6 +107,7 @@ function loadClientBundle({ reactOverride, form = makeForm() } = {}) {
     },
   }
   const sandbox = {
+    URL,
     window: {
       __ModuleLoader__: {
         load: (value) => {
@@ -326,6 +327,24 @@ test('the draft keeps auto as a locale value instead of resolving it', () => {
   assert.equal(buildConfig(draft, (key) => key).locale, 'auto')
 })
 
+test('title prefix length and click targets are validated before saving', () => {
+  const { exported } = loadClientBundle()
+  const { toDraft, buildConfig } = exported.__settings
+  const draft = toDraft(READY_VALUE)
+  draft.titlePrefix = 'x'.repeat(61)
+  assert.throws(() => buildConfig(draft, (key) => key), /titleTooLong/)
+
+  draft.titlePrefix = 'DSH'
+  draft.clickEnabled = true
+  draft.clickUrlText = 'http:'
+  assert.throws(() => buildConfig(draft, (key) => key), /invalidUrl/)
+  draft.clickUrlText = 'mailto:user@example.invalid'
+  assert.throws(() => buildConfig(draft, (key) => key), /invalidUrl/)
+  for (const target of ['dsh://open', 'https://example.invalid/path', 'http://127.0.0.1:8080/x']) {
+    draft.clickUrlText = target
+    assert.equal(buildConfig(draft, (key) => key).clickUrl, target)
+  }
+})
 test('an empty number field is rejected instead of silently saving zero', () => {
   const { exported } = loadClientBundle()
   const { toDraft, buildConfig } = exported.__settings
