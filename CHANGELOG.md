@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.13.2 — 2026-12-20
+
+- **Settings navigation now uses DSH-style SVG artwork**: the Settings sidebar bell is a 16×16 monochrome outline glyph with `currentColor` and the DSH 1.3px stroke. Gradients, fills and the custom inactive opacity were removed so the shell owns active/inactive colour.
+- **Marketplace and plugin-row artwork is unchanged**: the full-colour bell from `assets/plugin-icon.svg` still identifies the plugin in the Plugins list and market cards.
+- **Tests**: the client contract now asserts the 16×16 monochrome outline SVG and that the shell, rather than the plugin, owns selection opacity; the full suite remains green.
+
 ## 0.13.1 — 2026-12-20
 
 - Settings controls now follow DSH General Settings: selects use the filled 36px control with a custom chevron, and text inputs use the darker DSH settings border.
