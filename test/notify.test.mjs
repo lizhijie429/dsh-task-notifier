@@ -275,12 +275,14 @@ test('windows channel keeps the PowerShell identity when no AUMID is supplied', 
   const notifier = createNotifier({
     config: { channel: 'windows' },
     platform: 'win32',
+    env: { PATH: '' },
     run: async (command, args, options) => {
       invocations.push({ command, args, env: options.env })
       return { code: 0, stdout: 'TOAST_OK', stderr: '', timedOut: false }
     },
   })
   await notifier.dispatch({ title: 't', body: 'b' })
+  assert.equal(invocations[0].command, 'powershell.exe')
   assert.equal(invocations[0].env.DSH_NOTIFY_AUMID, undefined)
   assert.equal(invocations[0].env.DSH_NOTIFY_ICON, undefined)
 })
@@ -901,6 +903,17 @@ test('NUL bytes in notification text are sanitized before reaching helpers', asy
   assert.equal(result.ok, true)
   assert.equal(seen[0].env.DSH_NOTIFY_TITLE, 'a b')
   assert.equal(seen[0].env.DSH_NOTIFY_BODY, 'c d')
+})
+
+test('windows dispatch without a PowerShell binary or injected runner reports the fallback', async () => {
+  const notifier = createNotifier({
+    config: { channel: 'windows' },
+    platform: 'win32',
+    env: { PATH: '' },
+  })
+  const result = await notifier.dispatch({ title: 't', body: 'b' })
+  assert.equal(result.ok, false)
+  assert.equal(result.detail, 'no powershell.exe')
 })
 
 test('win-toast.ps1 keeps protocol actions, raster artwork and a clickable balloon fallback', () => {
