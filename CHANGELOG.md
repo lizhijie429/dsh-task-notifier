@@ -4,6 +4,11 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.13.1 — 2026-12-20
+
+- Settings controls now follow DSH General Settings: selects use the filled 36px control with a custom chevron, and text inputs use the darker DSH settings border.
+- README was shortened to focus on the plugin problem, core behavior, installation, usage and essential configuration.
+
 ## 0.13.0 — 2026-12-20 · DSH 0.3 official settings chain
 
 - **Settings now persist through DSH 0.3's official chain** instead of the plugin's own sidecar: the page injects `configForms`, follows its own `task-notifier` namespace through `ctx.configForms.whileServed([...])`, reads `form.getSnapshot()` and saves with one `form.mutate(ops, revision)` of `set` operations for the changed fields; “Restore defaults” unsets them to fall back to the profile patch/inherited values. DSH `ConfigEditor` writes the active profile's row `config`, and the loader's `loader/volatile-update` applies it live. The `/task-notifier/config` HTTP route, `lib/config-api.mjs` and the runtime merge of `user-settings.json` are gone.
