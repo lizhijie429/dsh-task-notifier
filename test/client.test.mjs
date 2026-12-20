@@ -178,6 +178,14 @@ test('client bundle edits the Host entry through the shared ConfigForm', () => {
   const row = slotRegistrations.find((entry) => entry.options.name === 'plugins.row.config')
   assert.ok(row, 'Plugin-manager row page is registered')
   assert.equal(row.options.key, `${PACKAGE_NAME}#task-notifier`)
+
+  const icon = slotRegistrations.find((entry) => entry.options.name === 'settings.section.icon')
+  assert.ok(icon, 'Navigation icon is registered')
+  assert.equal(icon.options.id, 'task-notifier', 'the icon id must match the section id')
+  const renderedIcon = icon.component({ size: 22, active: true })
+  assert.equal(renderedIcon.type, 'span')
+  assert.equal(renderedIcon.props.style.width, 22)
+  assert.match(renderedIcon.props.dangerouslySetInnerHTML.__html, /<svg/)
 })
 
 test('settings page styles use only published DSH alias theme tokens', () => {
