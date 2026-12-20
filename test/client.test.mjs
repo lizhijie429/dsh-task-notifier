@@ -188,7 +188,7 @@ test('client bundle edits the Host entry through the shared ConfigForm', () => {
   assert.match(renderedIcon.props.dangerouslySetInnerHTML.__html, /<svg/)
 })
 
-test('settings page styles use only published DSH alias theme tokens', () => {
+test('settings page styles use only published DSH theme tokens', () => {
   const source = readFileSync(CLIENT_PATH, 'utf8')
   const tokens = [...source.matchAll(/var\((--[a-z0-9-]+)/gi)].map((match) => match[1])
   assert.equal(tokens.length > 0, true, 'the page styles the controls with theme tokens')
@@ -196,11 +196,23 @@ test('settings page styles use only published DSH alias theme tokens', () => {
   const themeTokens = tokens.filter((token) => !token.startsWith('--ntf-'))
   assert.equal(themeTokens.length > 0, true)
   for (const token of themeTokens) {
-    assert.match(token, /^--dsw-alias-/, `${token} is not a published DSH 0.3 theme token`)
+    assert.match(token, /^--dsw-(?:alias|specific)-/, `${token} is not a published DSH 0.3 theme token`)
   }
   // `--dsh-*` never existed in DSH 0.3; those names only ever resolved to the
   // fallback, which left the page light in dark mode.
   assert.equal(source.includes('--dsh-'), false)
+})
+
+test('inputs and selects follow the DSH settings control styling', () => {
+  const source = readFileSync(CLIENT_PATH, 'utf8')
+  const input = source.match(/\.ntf-input \{[^}]*\}/)
+  assert.ok(input, 'the page must style text inputs')
+  assert.match(input[0], /border: 0\.5px solid var\(--dsw-alias-border-l4/)
+  const select = source.match(/select\.ntf-input \{[^}]*\}/)
+  assert.ok(select, 'the page must style native selects')
+  assert.match(select[0], /appearance: none/)
+  assert.match(select[0], /--dsw-specific-selector/)
+  assert.match(select[0], /background-image: url\("data:image\/svg\+xml/)
 })
 
 test('the settings cards stack one block per row inside the narrow settings panel', () => {
