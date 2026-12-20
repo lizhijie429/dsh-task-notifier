@@ -124,12 +124,17 @@ function loadClientBundle({ reactOverride, form = makeForm() } = {}) {
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
     useEffect: () => {},
   }
+  const primitives = {
+    Menu: function DshMenu() { return null },
+    IconChevronDownOutlineRegular: function DshChevronDown() { return null },
+  }
   const exported = definition.factory((id) => {
-    assert.equal(id, 'react')
-    return react
+    if (id === 'react') return react
+    if (id === '@deepseek-ai/dsh-client-ui-primitives/client') return primitives
+    throw new Error(`unexpected require: ${id}`)
   })
   exported.apply(ctx)
-  return { definition, exported, localeRegistrations, slotRegistrations, whileServed, form }
+  return { definition, exported, localeRegistrations, slotRegistrations, whileServed, form, primitives }
 }
 
 /** Render the settings section to a plain JSON tree (no DOM needed). */
@@ -213,24 +218,26 @@ test('inputs and selects follow the DSH settings control styling', () => {
   const input = source.match(/\.ntf-input \{[^}]*\}/)
   assert.ok(input, 'the page must style text inputs')
   assert.match(input[0], /border: 0\.5px solid var\(--dsw-alias-border-l4/)
-  const select = source.match(/select\.ntf-input \{[^}]*\}/)
-  assert.ok(select, 'the page must style native selects')
-  assert.match(select[0], /appearance: none/)
+  const select = source.match(/\.ntf-select \{[^}]*\}/)
+  assert.ok(select, 'the page must style the select trigger')
   assert.match(select[0], /--dsw-alias-bg-module-platform/)
   assert.match(select[0], /border-radius: var\(--dsw-radius-md/)
-  assert.match(select[0], /background-image: url\("data:image\/svg\+xml/)
   const control = source.match(/\.ntf-control \{[^}]*\}/)
   assert.ok(control, 'the page must lay out its field controls')
   assert.match(control[0], /display: flex/)
   assert.match(control[0], /justify-content: flex-end/)
 })
 
-test('select hover follows the DSH General Settings interactive background', () => {
+test('select popups use the shared DSH Menu primitive, not a native select', () => {
   const source = readFileSync(CLIENT_PATH, 'utf8')
-  const hover = source.match(/select\.ntf-input:hover:not\(:disabled\) \{[^}]*\}/)
+  assert.match(source, /require\("@deepseek-ai\/dsh-client-ui-primitives\/client"\)/)
+  assert.match(source, /h\(\s*Menu,/)
+  assert.match(source, /selectedId: value/)
+  assert.match(source, /"aria-haspopup": "menu"/)
+  assert.doesNotMatch(source, /select\.ntf-input/)
+  const hover = source.match(/\.ntf-select:hover:not\(:disabled\) \{[^}]*\}/)
   assert.ok(hover, 'the page must style the select hover state')
   assert.match(hover[0], /--dsw-alias-interactive-bg-hover/)
-  assert.equal(hover[0].includes('--dsw-specific-selector'), false)
 })
 
 test('the settings cards stack one block per row inside the narrow settings panel', () => {

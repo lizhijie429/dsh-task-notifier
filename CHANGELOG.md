@@ -4,6 +4,10 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.13.4 — 2026-12-20
+
+- **Dropdown popups now use DSH's shared Menu primitive**: native `<select>` controls were replaced by a button trigger plus `@deepseek-ai/dsh-client-ui-primitives/client`'s `Menu`, so the open panel now has the same rounded surface, selected check, hover treatment and keyboard navigation as General Settings → Language. The trigger keeps the 36px filled-selector styling and right-edge alignment. The client dependency is declared explicitly in `dsh.client.inject`.
+
 ## 0.13.3 — 2026-12-20
 
 - **Settings dropdowns now align with DSH General Settings**: native selects use the published `--dsw-alias-bg-module-platform`, `--dsw-alias-interactive-bg-hover` and `--dsw-radius-md` tokens instead of the non-existent `--dsw-specific-selector`, shrink to their content and sit flush with the right edge of the control column. Labels remain left-aligned, while selects, text inputs and checkboxes now share the same right edge; the fixed-width control wrapper no longer leaves a large empty strip after a dropdown. Regression tests cover the theme tokens, hover state and right-alignment rule.
