@@ -4,6 +4,10 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.13.3 — 2026-12-20
+
+- **Settings dropdowns now align with DSH General Settings**: native selects use the published `--dsw-alias-bg-module-platform`, `--dsw-alias-interactive-bg-hover` and `--dsw-radius-md` tokens instead of the non-existent `--dsw-specific-selector`, shrink to their content and sit flush with the right edge of the control column. Labels remain left-aligned, while selects, text inputs and checkboxes now share the same right edge; the fixed-width control wrapper no longer leaves a large empty strip after a dropdown. Regression tests cover the theme tokens, hover state and right-alignment rule.
+
 ## 0.13.2 — 2026-12-20
 
 - **Settings navigation now uses DSH-style SVG artwork**: the Settings sidebar bell is a 16×16 monochrome outline glyph with `currentColor` and the DSH 1.3px stroke. Gradients, fills and the custom inactive opacity were removed so the shell owns active/inactive colour.

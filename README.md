@@ -56,6 +56,8 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 
 可在设置页修改，也可写在 profile patch 的 `- id: task-notifier` 下。
 
+设置页采用标签居左、控件居右的布局；下拉框与输入框使用通用设置同款的填充背景、圆角和右侧对齐边界。
+
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enabled` | `true` | 总开关 |
