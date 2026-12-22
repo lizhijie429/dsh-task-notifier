@@ -10,7 +10,7 @@ Clicking a notification opens `clickUrl` (default `dsh://open`, which focuses DS
 
 ## Configuration
 
-Settings are edited in **DSH Settings → Task Notifier** (a bundle installation also exposes the plugin row's Configure button) and are persisted through DSH 0.3's official settings chain: the page reads the volatile config form of the `task-notifier` Host entry and saves with atomic field mutations, which `ConfigEditor` writes into the active profile's plugin config and the loader applies without a remount.
+Settings are edited in **DSH Settings → Task Notifier** (a bundle installation also exposes the plugin row's Configure button) and are persisted through DSH 0.3's official settings chain: the page reads the volatile config form of the `task-notifier` Host entry and saves with atomic field mutations, which `ConfigEditor` writes into the active profile's plugin config and the loader applies without a remount. Section cards use DSH General Settings' 0.5px settings-card stroke and fill, 20px radius and 16px padding, with 0.5px solid row separators.
 
 Every field can also be written in the profile patch under `- id: task-notifier`; the full default table lives in the repository README. Highlights:
 

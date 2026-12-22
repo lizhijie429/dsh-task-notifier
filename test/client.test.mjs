@@ -214,6 +214,20 @@ test('settings page styles use only published DSH theme tokens', () => {
   assert.equal(source.includes('--dsh-'), false)
 })
 
+test('settings cards follow the DSH General Settings surface and spacing', () => {
+  const source = readFileSync(CLIENT_PATH, 'utf8')
+  const card = source.match(/\.ntf-card \{[^}]*\}/)
+  assert.ok(card, 'the page must style its section cards')
+  assert.match(card[0], /border: 0\.5px solid var\(--dsw-alias-settings-card-stroke/)
+  assert.match(card[0], /border-radius: var\(--dsw-radius-xl/)
+  assert.match(card[0], /background: var\(--dsw-alias-settings-card-fill/)
+  assert.match(card[0], /padding: 16px/)
+  assert.equal(card[0].includes('border-radius: 14px'), false)
+  const row = source.match(/\.ntf-row \{[^}]*\}/)
+  assert.ok(row, 'the page must style its card rows')
+  assert.match(row[0], /border-bottom: 0\.5px solid var\(--dsw-alias-border-l2/)
+})
+
 test('inputs and selects follow the DSH settings control styling', () => {
   const source = readFileSync(CLIENT_PATH, 'utf8')
   const input = source.match(/\.ntf-input \{[^}]*\}/)

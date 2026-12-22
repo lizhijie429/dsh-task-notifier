@@ -10,7 +10,7 @@
 
 ## 配置
 
-在 **DSH 设置 → 任务通知** 中修改（以 bundle 方式安装时，插件页该行还有「配置」按钮）。设置走 DSH 0.3 官方设置链：页面读取 `task-notifier` 这个 Host 条目的 volatile 配置表单，用原子字段操作保存，由 DSH `ConfigEditor` 写入当前 profile 的插件配置，并触发 Loader 即时生效、无需重挂载。
+在 **DSH 设置 → 任务通知** 中修改（以 bundle 方式安装时，插件页该行还有「配置」按钮）。设置走 DSH 0.3 官方设置链：页面读取 `task-notifier` 这个 Host 条目的 volatile 配置表单，用原子字段操作保存，由 DSH `ConfigEditor` 写入当前 profile 的插件配置，并触发 Loader 即时生效、无需重挂载。设置页分区卡片使用 DSH 通用设置同款的 0.5px 细描边、填充底色、20px 圆角与 16px 内边距，行间以 0.5px 实线分隔。
 
 所有字段也可以写在 profile patch 的 `- id: task-notifier` 覆盖里；完整默认值表见仓库 README。要点：
 

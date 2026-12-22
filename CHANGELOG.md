@@ -4,6 +4,11 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.14.1 — 2026-12-21
+
+- **General Settings-aligned section cards**: the five grouped settings cards now use DSH General Settings' 0.5px `--dsw-alias-settings-card-stroke` border, `--dsw-alias-settings-card-fill` surface, `--dsw-radius-xl` (20px) corners and 16px padding; inner row rules use the same 0.5px `--dsw-alias-border-l2` hairline. The master-switch, grouped and footer cards share the same surface; labels and controls keep their existing placement.
+- **Tests (233 total; 232 pass, 1 Windows-only skip)**: the client suite now asserts the card border, fill, radius, padding and row-rule tokens in addition to the existing layout and menu checks.
+
 ## 0.14.0 — 2026-12-20
 
 - **Cross-platform click-to-open**: clicking a notification now opens `clickUrl` (default `dsh://open`, which focuses DSH Desktop) on Windows, macOS and Linux. DSH Desktop already registers the `dsh` scheme on all three platforms (Windows registry + `second-instance`, macOS `open-url`, Linux desktop entry), so the click returns to the app instead of being a Windows-only feature.
