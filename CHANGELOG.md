@@ -4,6 +4,10 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.14.2 — 2026-12-23
+
+- **GitHub Pages landing page**: the page now includes a DSH plugin family section linking the other three plugins while marking this page as current; README adds the project-page link. Package behavior is unchanged.
+
 ## 0.14.1 — 2026-12-21
 
 - **General Settings-aligned section cards**: the five grouped settings cards now use DSH General Settings' 0.5px `--dsw-alias-settings-card-stroke` border, `--dsw-alias-settings-card-fill` surface, `--dsw-radius-xl` (20px) corners and 16px padding; inner row rules use the same 0.5px `--dsw-alias-border-l2` hairline. The master-switch, grouped and footer cards share the same surface; labels and controls keep their existing placement.

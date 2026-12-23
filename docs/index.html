@@ -127,6 +127,14 @@ td code,th code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace
 .limits{list-style:none; margin:0; padding:0; display:grid; gap:10px}
 .limits li{background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:12px; padding:12px 14px; font-size:14.5px}
 .limits strong{display:block; margin-bottom:2px}
+.family-grid{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+.family-card{display:flex; flex-direction:column; gap:7px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); color:var(--ink); transition:border-color .15s ease,transform .15s ease}
+a.family-card:hover{border-color:var(--accent); text-decoration:none; transform:translateY(-1px)}
+.family-card.current{border-style:dashed; background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.family-kicker{font-size:11.5px; font-weight:750; letter-spacing:.07em; text-transform:uppercase; color:var(--accent)}
+.family-card strong{font-size:17px}
+.family-card p{margin:0; color:var(--muted); font-size:14px}
+.family-card .go{margin-top:auto; padding-top:7px; color:var(--accent); font-size:13px; font-weight:650}
 footer.site{border-top:1px solid var(--line); padding:30px 0 40px; color:var(--muted); font-size:14px}
 footer.site .row{display:flex; gap:18px; flex-wrap:wrap; align-items:center}
 footer.site a{color:var(--muted)}
@@ -155,6 +163,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
       <a href="#privacy"><span class="i18n-zh">配置与隐私</span><span class="i18n-en">Config &amp; privacy</span></a>
       <a href="#install"><span class="i18n-zh">安装方式</span><span class="i18n-en">Install</span></a>
       <a href="#limits"><span class="i18n-zh">已知限制</span><span class="i18n-en">Limitations</span></a>
+      <a href="#family"><span class="i18n-zh">插件家族</span><span class="i18n-en">Plugin family</span></a>
       <a href="https://github.com/lizhijie429/dsh-task-notifier" rel="noopener">GitHub</a>
     </nav>
     <div class="lang" role="group" aria-label="Language">
@@ -167,7 +176,7 @@ footer.site .fine{margin:14px 0 0; font-size:13px; max-width:80ch}
 <main id="main">
 <div class="hero" id="top">
   <div class="wrap">
-    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.14.1 <span aria-hidden="true">·</span> MIT</p>
+    <p class="pkg">@lizhijie429/dsh-task-notifier <span aria-hidden="true">·</span> v0.14.2 <span aria-hidden="true">·</span> MIT</p>
     <h1>
       <span class="i18n-zh">任务跑完、需要你点一下 —— <span class="grad">系统通知叫你</span></span>
       <span class="i18n-en">Know the moment your task needs you — <span class="grad">native notifications</span></span>
@@ -461,6 +470,37 @@ dsh plugin --profile web add "file:$env:USERPROFILE\.dsh\plugins\dsh-task-notifi
         <span class="i18n-en">A running desktop app does not hot-reload loaded ESM modules — restart DeepSeek Harness after upgrading. Uninstalling does not remove the Windows AUMID registration <code>DSH.TaskNotifier</code>.</span>
       </li>
     </ul>
+  </div>
+</section>
+
+<section id="family">
+  <h2><span class="i18n-zh">DSH 插件家族</span><span class="i18n-en">DSH plugin family</span></h2>
+  <p class="sub"><span class="i18n-zh">同一作者发布的四个 DSH 插件，各自独立安装，可按需组合使用。</span><span class="i18n-en">Four DSH plugins by the same author — install independently or combine them as needed.</span></p>
+  <div class="family-grid">
+    <div class="family-card current" aria-current="page">
+      <span class="family-kicker">NOTIFY</span>
+      <strong><span class="i18n-zh">DSH 任务通知</span><span class="i18n-en">DSH Task Notifier</span></strong>
+      <p><span class="i18n-zh">任务状态、审批与提问提醒，失败请求自动继续。</span><span class="i18n-en">Task outcomes, approval/question reminders and auto-continue after failures.</span></p>
+      <span class="go"><span class="i18n-zh">当前页面</span><span class="i18n-en">Current page</span></span>
+    </div>
+    <a class="family-card" href="https://lizhijie429.github.io/dsh-root-temp-guard/" rel="noopener">
+      <span class="family-kicker">WORKSPACE</span>
+      <strong><span class="i18n-zh">DSH 临时文件</span><span class="i18n-en">DSH Temp File</span></strong>
+      <p><span class="i18n-zh">拦截根目录临时产物，自动准备 tmp/ 并在回合结束清扫。</span><span class="i18n-en">Blocks root temp artifacts, prepares tmp/ and sweeps at turn end.</span></p>
+      <span class="go"><span class="i18n-zh">打开主页 ↗</span><span class="i18n-en">Open page ↗</span></span>
+    </a>
+    <a class="family-card" href="https://lizhijie429.github.io/dsh-push-privacy-guard/" rel="noopener">
+      <span class="family-kicker">PRIVACY</span>
+      <strong><span class="i18n-zh">提交推送隐私检查</span><span class="i18n-en">Push Privacy Guard</span></strong>
+      <p><span class="i18n-zh">commit / push 前扫描敏感信息，命中时走审批与三级白名单。</span><span class="i18n-en">Scans commit/push for secrets and private data, with approval and three-level whitelists.</span></p>
+      <span class="go"><span class="i18n-zh">打开主页 ↗</span><span class="i18n-en">Open page ↗</span></span>
+    </a>
+    <a class="family-card" href="https://lizhijie429.github.io/dsh-plugin-runtime-gate/" rel="noopener">
+      <span class="family-kicker">VERIFY</span>
+      <strong><span class="i18n-zh">运行时门禁</span><span class="i18n-en">Runtime Gate</span></strong>
+      <p><span class="i18n-zh">在隔离 DSH 中真实安装并运行插件，输出收据与兼容性矩阵。</span><span class="i18n-en">Installs and runs plugins in an isolated DSH runtime, emitting receipts and a compatibility matrix.</span></p>
+      <span class="go"><span class="i18n-zh">打开主页 ↗</span><span class="i18n-en">Open page ↗</span></span>
+    </a>
   </div>
 </section>
 </main>

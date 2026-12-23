@@ -4,7 +4,7 @@
 [![release](https://img.shields.io/github/v/tag/lizhijie429/dsh-task-notifier?label=release&logo=github)](https://github.com/lizhijie429/dsh-task-notifier/releases)
 [![license](https://img.shields.io/npm/l/@lizhijie429/dsh-task-notifier.svg)](https://github.com/lizhijie429/dsh-task-notifier/blob/main/LICENSE)
 
-[简体中文](README.md) | [English](README.en.md)
+[简体中文](README.md) | [English](README.en.md) | [项目主页](https://lizhijie429.github.io/dsh-task-notifier/)
 
 > 包名是完整的 `@lizhijie429/dsh-task-notifier`；npm 上无 scope 的 `dsh-task-notifier` 是另一个包。
 
