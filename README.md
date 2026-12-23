@@ -104,7 +104,7 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 
 ## 兼容性与开发
 
-- DSH `^0.3.0-rc.4`，Node.js `>=24.9`。
+- DSH `^0.3.0-rc.5`，Node.js `>=24.9`（已在 DSH 0.3.0-rc.5 实测）。
 - 设置通过 DSH `ConfigEditor` 保存到当前 profile，普通字段修改后即时生效。
 - 测试：`npm test`。
 

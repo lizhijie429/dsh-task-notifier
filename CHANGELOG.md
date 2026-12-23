@@ -4,6 +4,11 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.14.3 — 2026-12-23
+
+- **Re-verified against DSH 0.3.0-rc.5**: the rc.4→rc.5 source diff changes no Host/Client contract this plugin consumes (`turn/end`, `llm/retry`, `approval/*`, `agent/status`, `session/header`, inbox and settings slots are unchanged); the `engines.dsh` baseline moves to `^0.3.0-rc.5`. A real DSH 0.3.0-rc.5 headless verification passed 13 checks with 0 failures (L4 scenarios skipped because this plugin ships no scenario config).
+- **Fixed pending reminders outliving a live disable**: an approval or question reminder already scheduled in the grace window now re-checks `enabled`, `notifyOnApproval` / `notifyOnQuestion` and sub-agent visibility when it fires; turning a switch off drops the pending alert instead of still raising an OS notification. `emit` also enforces the master switch. Regression tests cover all three switches.
+- **Tests**: 236 total (235 pass, 1 Windows-only skip).
 ## 0.14.2 — 2026-12-23
 
 - **GitHub Pages landing page**: the page now includes a DSH plugin family section linking the other three plugins while marking this page as current; README adds the project-page link. Package behavior is unchanged.

@@ -1166,3 +1166,41 @@ test('privacyMode redacts the OS notification but logs the full copy', async () 
   assert.equal(dispatchLog.data.redacted, true)
   assert.match(harness.notificationMetas[0].logNotification.body, /escalate sandbox/)
 })
+
+test('disabling approval notifications after scheduling silences the pending reminder', async () => {
+  const { agent } = makeAgent()
+  const config = JSON.parse(JSON.stringify(makeConfig()))
+  const harness = makeObserver({ agent, config })
+  harness.session = makeSession()
+  harness.observer.onSessionEvent(harness.session, approvalAsked())
+  assert.equal(harness.timers.length, 1)
+  config.notifyOnApproval = false
+  harness.timers[0].fn()
+  await flushMicrotasks()
+  assert.equal(harness.notifications.length, 0, 'a scheduled approval reminder must honour a live disable')
+})
+
+test('disabling question notifications after scheduling silences the pending reminder', async () => {
+  const { agent } = makeAgent()
+  const config = JSON.parse(JSON.stringify(makeConfig()))
+  const harness = makeObserver({ agent, config })
+  harness.session = makeSession()
+  harness.observer.onSessionEvent(harness.session, questionCall())
+  assert.equal(harness.timers.length, 1)
+  config.notifyOnQuestion = false
+  harness.timers[0].fn()
+  await flushMicrotasks()
+  assert.equal(harness.notifications.length, 0, 'a scheduled question reminder must honour a live disable')
+})
+
+test('turning the master switch off silences already scheduled reminders', async () => {
+  const { agent } = makeAgent()
+  const config = JSON.parse(JSON.stringify(makeConfig()))
+  const harness = makeObserver({ agent, config })
+  harness.session = makeSession()
+  harness.observer.onSessionEvent(harness.session, approvalAsked())
+  config.enabled = false
+  harness.timers[0].fn()
+  await flushMicrotasks()
+  assert.equal(harness.notifications.length, 0)
+})

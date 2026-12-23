@@ -18,6 +18,7 @@
 - 自动继续：`autoContinue.enabled`（默认 `true`）、`autoContinue.requireRetryExhausted`（默认 `true`，仅在重试预算耗尽后继续）、`autoContinue.retryableCodes`（默认 DSH 0.3 内置重试的 6 个失败码）。
 - `locale` 支持 `zh` / `en` / `auto`；`auto` 跟随 Host 环境，保存后仍是 `auto`。
 - `clickUrl`（默认 `dsh://open`）是三平台通知点击时打开的目标，`false` 关闭；它是 volatile 字段，设置页修改后对下一条通知立即生效，无需重挂载。
+- 已排程的审批/提问提醒在触发时会重新读取实时配置：此时关闭 `notifyOnApproval`、`notifyOnQuestion`、子代理可见性或总开关 `enabled`，会丢弃待发提醒而不再弹出过期的系统通知。
 - `channel`、`windowsAppId`、`windowsAppName`、`logFile` 是挂载期选项：只在 profile patch 中配置，改动会重载插件。
 
 0.13 之前的设置文件 `~/.dsh/task-notifier/user-settings.json` 会在首次挂载时一次性迁移进 profile 配置，随后改名为 `user-settings.json.migrated`，运行时不再读取它。

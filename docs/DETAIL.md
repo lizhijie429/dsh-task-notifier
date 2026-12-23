@@ -18,6 +18,7 @@ Every field can also be written in the profile patch under `- id: task-notifier`
 - `autoContinue.enabled` (default `true`), `autoContinue.requireRetryExhausted` (default `true`) and `autoContinue.retryableCodes` (default: the six codes DSH 0.3 retries by default) control failure recovery.
 - `locale` accepts `zh`, `en` or `auto`; `auto` follows the host environment and stays `auto` when saved.
 - `clickUrl` (default `dsh://open`) is the URL opened by a notification click on all three platforms; `false` disables the action. It is volatile, so settings-page edits apply to the next notification without a remount.
+- Pending approval/question reminders re-read the live configuration when the timer fires: turning off `notifyOnApproval`, `notifyOnQuestion`, sub-agent visibility or the master `enabled` switch cancels an already scheduled reminder instead of raising a stale OS notification.
 - `channel`, `windowsAppId`, `windowsAppName` and `logFile` are mount-time options: they are profile-patch keys, and changing one remounts the plugin.
 
 The pre-0.13 settings file `~/.dsh/task-notifier/user-settings.json` is migrated into the profile config once on the first mount and renamed to `user-settings.json.migrated`; it is never read at runtime again.
