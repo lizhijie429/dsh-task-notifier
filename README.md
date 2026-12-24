@@ -108,6 +108,11 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 - 设置通过 DSH `ConfigEditor` 保存到当前 profile，普通字段修改后即时生效。
 - 测试：`npm test`。
 
+## 插件市场与社区收录
+
+- 统一插件市场索引（format 1）：<https://lizhijie429.github.io/dsh-plugins/index.json>。在 DSH **插件 → 实验性插件 → 开启「自定义插件市场」→ 发现 → 添加索引源** 订阅。
+- 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
 ## License
 
 MIT
