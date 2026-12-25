@@ -10,11 +10,12 @@
 
 ## 配置
 
-在 **DSH 设置 → 任务通知** 中修改（以 bundle 方式安装时，插件页该行还有「配置」按钮）。设置走 DSH 0.3 官方设置链：页面读取 `task-notifier` 这个 Host 条目的 volatile 配置表单，用原子字段操作保存，由 DSH `ConfigEditor` 写入当前 profile 的插件配置，并触发 Loader 即时生效、无需重挂载。设置页分区卡片使用 DSH 通用设置同款的 0.5px 细描边、填充底色、20px 圆角与 16px 内边距，行间以 0.5px 实线分隔。
+在插件设置页修改（从 **插件** 页点击组件行「DSH 任务通知 ›」打开）。`showInSettings` 默认为 `true`，因此 DSH **设置** 弹窗左侧导航也会显示「DSH 任务通知」入口，可在设置页取消勾选关闭；插件页入口不受影响。设置走 DSH 0.3 官方设置链：页面读取 `task-notifier` 这个 Host 条目的 volatile 配置表单，用原子字段操作保存，由 DSH `ConfigEditor` 写入当前 profile 的插件配置，并触发 Loader 即时生效、无需重挂载。设置页分区卡片使用 DSH 通用设置同款的 0.5px 细描边、填充底色、20px 圆角与 16px 内边距，行间以 0.5px 实线分隔。
 
 所有字段也可以写在 profile patch 的 `- id: task-notifier` 覆盖里；完整默认值表见仓库 README。要点：
 
 - `enabled`（默认 `true`）是总开关：关闭后插件仍挂载，但不发通知、不自动继续。
+- `showInSettings`（默认 `true`）控制是否在 DSH 设置弹窗左侧导航显示本插件入口；仅影响设置弹窗导航，不改变插件页入口。
 - 自动继续：`autoContinue.enabled`（默认 `true`）、`autoContinue.requireRetryExhausted`（默认 `true`，仅在重试预算耗尽后继续）、`autoContinue.retryableCodes`（默认 DSH 0.3 内置重试的 6 个失败码）。
 - `locale` 支持 `zh` / `en` / `auto`；`auto` 跟随 Host 环境，保存后仍是 `auto`。
 - `clickUrl`（默认 `dsh://open`）是三平台通知点击时打开的目标，`false` 关闭；它是 volatile 字段，设置页修改后对下一条通知立即生效，无需重挂载。

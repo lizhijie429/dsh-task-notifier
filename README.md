@@ -38,7 +38,7 @@ Web / headless / 自建 profile：
 dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 ```
 
-安装后打开 **设置 → 任务通知**。调试日志默认位于 `~/.dsh/task-notifier/task-notifier.log`。
+安装后，在 **插件** 页找到已安装的插件包，点击「包含的组件」中的 **DSH 任务通知 ›** 打开插件设置页。`showInSettings` 默认为 `true`，因此 **设置 → DSH 任务通知** 也会出现入口；不需要时可在插件设置页关闭。调试日志默认位于 `~/.dsh/task-notifier/task-notifier.log`。
 
 > 请从 npm 安装，不要把插件目录用绝对路径插入 profile patch。旧版按绝对路径安装时，先删除残留的 `- insert:` 条目，再重新安装。
 
@@ -52,6 +52,12 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 - 锁屏或共享屏幕场景：开启 `privacyMode`，并关闭 `includePreview`。
 - 修改通知通道 / Windows 通知身份 / 日志路径：这些是挂载期选项，写在 profile patch 中，保存后重载插件。
 
+## 设置入口
+
+插件设置页始终可以从 **插件** 页打开：进入已安装的插件包，在「包含的组件」中点击 **DSH 任务通知 ›**。
+
+**DSH 设置弹窗入口**（`showInSettings`，默认 `true`）：在插件设置页勾选「在 DSH 设置弹窗中显示入口」并保存后，**设置** 弹窗左侧导航会显示「DSH 任务通知」；取消勾选并保存即可移除。修改保存后即时生效。
+
 ## 基本配置
 
 可在设置页修改，也可写在 profile patch 的 `- id: task-notifier` 下。
@@ -61,6 +67,7 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enabled` | `true` | 总开关 |
+| `showInSettings` | `true` | 是否在 DSH 设置弹窗左侧导航显示入口；关闭后仍可从插件页打开设置 |
 | `notifyOnComplete` | `true` | 完成 / 输出上限通知 |
 | `notifyOnError` | `true` | 失败 / 阻塞 / 中断通知 |
 | `notifyOnAbort` | `false` | 用户取消通知 |

@@ -11,6 +11,9 @@
         # Master switch: false keeps the plugin mounted but stops notifications
         # and auto-continue. Editable from the settings page (volatile).
         enabled: true
+        # Show this plugin in the DSH Settings dialog navigation. The plugin's
+        # own page is always reachable from the Plugins page row.
+        showInSettings: true
         # Which lifecycle edges produce a desktop notification.
         notifyOnStart: false
         notifyOnComplete: true

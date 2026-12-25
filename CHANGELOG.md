@@ -4,6 +4,14 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.15.0 — 2026-12-25
+
+- **Opt-in DSH Settings dialog entry**: the plugin now adds `showInSettings` (default `true` for Task Notifier) to its Host schema and settings page. The `plugins.row.config` plugin page stays always available; the `settings.section` entry and navigation icon are registered only while `showInSettings` is on and follow saves live.
+- **Unified settings titles**: the DSH Settings navigation label and page heading now both use the same display name as the Plugins page (“DSH 任务通知” / “DSH Task Notifier”).
+- **Windows fallback logging**: when `powershell.exe` is unavailable and no injected test runner exists, the `windows` channel now writes `[notify/log]`, `notification.log` and `notification.fallback-log`, returning `{ ok: true, channel: 'log' }` instead of dropping the alert after only a warning.
+- **Docs**: README/README.en, docs/DETAIL*, CHANGELOG and the GitHub Pages landing page document how to open the hidden plugin page and how to toggle the DSH Settings dialog entry.
+- **Tests**: 237 total (236 pass, 1 platform-specific skip).
+
 ## 0.14.3 — 2026-12-23
 
 - **Re-verified against DSH 0.3.0-rc.5**: the rc.4→rc.5 source diff changes no Host/Client contract this plugin consumes (`turn/end`, `llm/retry`, `approval/*`, `agent/status`, `session/header`, inbox and settings slots are unchanged); the `engines.dsh` baseline moves to `^0.3.0-rc.5`. A real DSH 0.3.0-rc.5 headless verification passed 13 checks with 0 failures (L4 scenarios skipped because this plugin ships no scenario config).

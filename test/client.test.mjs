@@ -13,6 +13,7 @@ function plain(value) {
 
 const READY_VALUE = {
   enabled: true,
+  showInSettings: true,
   notifyOnStart: false,
   notifyOnComplete: true,
   notifyOnError: true,
@@ -64,6 +65,7 @@ function makeForm(options = {}) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    notify: () => { for (const listener of [...listeners]) listener() },
     mutate: async (ops, revision) => {
       calls.push({ ops, revision })
       if (options.accept === false) return false
@@ -101,8 +103,12 @@ function loadClientBundle({ reactOverride, form = makeForm() } = {}) {
     slots: {
       inject: (_name, callback) => callback(),
       register: (options, component) => {
-        slotRegistrations.push({ options, component })
-        return () => {}
+        const entry = { options, component }
+        slotRegistrations.push(entry)
+        return () => {
+          const index = slotRegistrations.indexOf(entry)
+          if (index !== -1) slotRegistrations.splice(index, 1)
+        }
       },
     },
   }
@@ -179,7 +185,7 @@ test('client bundle edits the Host entry through the shared ConfigForm', () => {
   assert.ok(section, 'Settings section is registered')
   assert.equal(section.options.id, 'task-notifier')
   assert.equal(typeof section.options.label, 'function')
-  assert.equal(section.options.label(), '任务通知')
+  assert.equal(section.options.label(), 'DSH 任务通知')
 
   const row = slotRegistrations.find((entry) => entry.options.name === 'plugins.row.config')
   assert.ok(row, 'Plugin-manager row page is registered')
@@ -489,4 +495,21 @@ test('a disabled form explains the master switch state', () => {
   }
   const rendered = JSON.stringify(element)
   assert.match(rendered, /已停用/)
+})
+
+test('DSH Settings entry follows showInSettings and defaults on for task notifications', () => {
+  const hidden = loadClientBundle({ form: makeForm({ value: { ...READY_VALUE, showInSettings: false } }) })
+  assert.equal(hidden.slotRegistrations.some((entry) => entry.options.name === 'settings.section'), false)
+  assert.equal(hidden.slotRegistrations.some((entry) => entry.options.name === 'settings.section.icon'), false)
+  assert.ok(hidden.slotRegistrations.some((entry) => entry.options.name === 'plugins.row.config'))
+
+  hidden.form.state.value = { ...READY_VALUE, showInSettings: true }
+  hidden.form.notify()
+  assert.ok(hidden.slotRegistrations.some((entry) => entry.options.name === 'settings.section'))
+  assert.ok(hidden.slotRegistrations.some((entry) => entry.options.name === 'settings.section.icon'))
+
+  hidden.form.state.value = { ...READY_VALUE, showInSettings: false }
+  hidden.form.notify()
+  assert.equal(hidden.slotRegistrations.some((entry) => entry.options.name === 'settings.section'), false)
+  assert.ok(hidden.slotRegistrations.some((entry) => entry.options.name === 'plugins.row.config'))
 })

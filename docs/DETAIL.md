@@ -10,11 +10,12 @@ Clicking a notification opens `clickUrl` (default `dsh://open`, which focuses DS
 
 ## Configuration
 
-Settings are edited in **DSH Settings → Task Notifier** (a bundle installation also exposes the plugin row's Configure button) and are persisted through DSH 0.3's official settings chain: the page reads the volatile config form of the `task-notifier` Host entry and saves with atomic field mutations, which `ConfigEditor` writes into the active profile's plugin config and the loader applies without a remount. Section cards use DSH General Settings' 0.5px settings-card stroke and fill, 20px radius and 16px padding, with 0.5px solid row separators.
+Settings are edited in the plugin settings page (open **Plugins** → the **DSH Task Notifier ›** component row). `showInSettings` defaults to `true`, so the page also appears in the DSH **Settings** dialog navigation until the switch is cleared; the plugin-page entry is unaffected. Saves are persisted through DSH 0.3's official settings chain: the page reads the volatile config form of the `task-notifier` Host entry and saves with atomic field mutations, which `ConfigEditor` writes into the active profile's plugin config and the loader applies without a remount. Section cards use DSH General Settings' 0.5px settings-card stroke and fill, 20px radius and 16px padding, with 0.5px solid row separators.
 
 Every field can also be written in the profile patch under `- id: task-notifier`; the full default table lives in the repository README. Highlights:
 
 - `enabled` (default `true`) is a master switch: off keeps the plugin mounted but stops notifications and auto-continue.
+- `showInSettings` (default `true`) controls whether the plugin appears in the DSH Settings dialog navigation; it never removes the plugin-page entry.
 - `autoContinue.enabled` (default `true`), `autoContinue.requireRetryExhausted` (default `true`) and `autoContinue.retryableCodes` (default: the six codes DSH 0.3 retries by default) control failure recovery.
 - `locale` accepts `zh`, `en` or `auto`; `auto` follows the host environment and stays `auto` when saved.
 - `clickUrl` (default `dsh://open`) is the URL opened by a notification click on all three platforms; `false` disables the action. It is volatile, so settings-page edits apply to the next notification without a remount.

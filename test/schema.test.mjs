@@ -35,6 +35,7 @@ test('strict continuation and the master switch are the defaults', () => {
   const auto = parsed.autoContinue ?? {}
   assert.equal(unwrapVolatile(auto.requireRetryExhausted) ?? auto.requireRetryExhausted, true)
   assert.equal(unwrapVolatile(parsed.enabled) ?? parsed.enabled, true)
+  assert.equal(unwrapVolatile(parsed.showInSettings) ?? parsed.showInSettings, true)
 })
 
 /** Collect every field path whose nearest schema node is volatile. */
@@ -52,6 +53,7 @@ test('the settings form ships volatile fields only, and mount-time options are o
   // Edited through the ConfigForm and applied without a remount.
   for (const field of [
     'enabled',
+    'showInSettings',
     'notifyOnStart',
     'notifyOnComplete',
     'notifyOnError',

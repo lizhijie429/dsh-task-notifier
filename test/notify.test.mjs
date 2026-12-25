@@ -905,15 +905,23 @@ test('NUL bytes in notification text are sanitized before reaching helpers', asy
   assert.equal(seen[0].env.DSH_NOTIFY_BODY, 'c d')
 })
 
-test('windows dispatch without a PowerShell binary or injected runner reports the fallback', async () => {
+test('windows dispatch without a PowerShell binary or injected runner falls back to the log channel', async () => {
+  const logs = []
+  const files = []
   const notifier = createNotifier({
     config: { channel: 'windows' },
     platform: 'win32',
     env: { PATH: '' },
+    log: (level, message) => logs.push({ level, message }),
+    fileLog: (kind, payload) => files.push({ kind, payload }),
   })
   const result = await notifier.dispatch({ title: 't', body: 'b' })
-  assert.equal(result.ok, false)
-  assert.equal(result.detail, 'no powershell.exe')
+  assert.equal(result.ok, true)
+  assert.equal(result.channel, 'log')
+  assert.equal(result.detail, 'logged-fallback')
+  assert.ok(logs.some(item => item.level === 'info' && item.message.includes('[notify/log] t :: b')))
+  assert.ok(files.some(item => item.kind === 'notification.log' && item.payload.title === 't' && item.payload.body === 'b'))
+  assert.ok(files.some(item => item.kind === 'notification.fallback-log' && item.payload.reason === 'no-powershell'))
 })
 
 test('win-toast.ps1 keeps protocol actions, raster artwork and a clickable balloon fallback', () => {
