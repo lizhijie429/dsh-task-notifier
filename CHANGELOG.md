@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.15.1 — 2026-12-25
+
+- **Field hints use label tooltips everywhere**: the `showInSettings` explanation no longer renders as a persistent line under its checkbox; every explained field now uses a focusable ⓘ button after the label and a fixed, viewport-clamped bubble opened on hover/focus, matching “Click target” and “Eligible failure codes”. The checkbox keeps `aria-describedby` pointing at the same hint text.
+- **Docs**: README, DETAIL and CHANGELOG now describe the label-tooltip convention for the `showInSettings` explanation.
+- **Tests**: 237 total (236 pass, 1 platform-specific skip).
+
 ## 0.15.0 — 2026-12-25
 
 - **Opt-in DSH Settings dialog entry**: the plugin now adds `showInSettings` (default `true` for Task Notifier) to its Host schema and settings page. The `plugins.row.config` plugin page stays always available; the `settings.section` entry and navigation icon are registered only while `showInSettings` is on and follow saves live.

@@ -280,6 +280,14 @@ test('field hints render as focusable label tooltips backed by aria-describedby'
   assert.match(rendered, /"aria-label":"字段说明"/)
   assert.match(rendered, /"aria-describedby":"task-notifier-autoContinue-retryableCodes-hint"/)
   assert.match(rendered, /"aria-describedby":"task-notifier-clickUrlText-hint"/)
+  // The opt-in settings entry explanation uses the same label tooltip
+  // instead of a persistent hint line under its checkbox.
+  assert.match(rendered, /"aria-describedby":"task-notifier-showInSettings-hint"/)
+  assert.match(
+    rendered,
+    /"className":"ntf-tip","id":"task-notifier-showInSettings-hint","role":"tooltip"/,
+  )
+  assert.equal(rendered.includes('"className":"ntf-hint"'), false)
   assert.match(rendered, /terminal-notifier/)
   assert.match(rendered, /"aria-expanded":"false"/)
   assert.match(

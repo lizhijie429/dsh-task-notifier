@@ -10,7 +10,7 @@
 
 ## 配置
 
-在插件设置页修改（从 **插件** 页点击组件行「DSH 任务通知 ›」打开）。`showInSettings` 默认为 `true`，因此 DSH **设置** 弹窗左侧导航也会显示「DSH 任务通知」入口，可在设置页取消勾选关闭；插件页入口不受影响。设置走 DSH 0.3 官方设置链：页面读取 `task-notifier` 这个 Host 条目的 volatile 配置表单，用原子字段操作保存，由 DSH `ConfigEditor` 写入当前 profile 的插件配置，并触发 Loader 即时生效、无需重挂载。设置页分区卡片使用 DSH 通用设置同款的 0.5px 细描边、填充底色、20px 圆角与 16px 内边距，行间以 0.5px 实线分隔。
+在插件设置页修改（从 **插件** 页点击组件行「DSH 任务通知 ›」打开）。`showInSettings` 默认为 `true`，因此 DSH **设置** 弹窗左侧导航也会显示「DSH 任务通知」入口，可在设置页取消勾选关闭；插件页入口不受影响。设置走 DSH 0.3 官方设置链：页面读取 `task-notifier` 这个 Host 条目的 volatile 配置表单，用原子字段操作保存，由 DSH `ConfigEditor` 写入当前 profile 的插件配置，并触发 Loader 即时生效、无需重挂载。设置页分区卡片使用 DSH 通用设置同款的 0.5px 细描边、填充底色、20px 圆角与 16px 内边距，行间以 0.5px 实线分隔。带说明的字段在标签后显示可聚焦的 ⓘ 按钮，鼠标悬停、键盘聚焦或按下时才以固定定位并夹取到视口内的浮层展示说明，不再在控件下方常驻说明行；说明文字仍保留在 DOM 中，由 `aria-describedby` 关联。
 
 所有字段也可以写在 profile patch 的 `- id: task-notifier` 覆盖里；完整默认值表见仓库 README。要点：
 
