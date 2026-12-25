@@ -43,6 +43,16 @@
       },
       "versions": [
         {
+          "version": "0.15.2",
+          "publishTimestamp": 1798177906,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.5"
+          }
+        },
+        {
           "version": "0.15.1",
           "publishTimestamp": 1798171584,
           "source": {
