@@ -4,6 +4,12 @@ DSH Task Notifier（`@lizhijie429/dsh-task-notifier`）的版本变更记录。�
 
 Notable, user-visible changes per version. Newest first.
 
+## 0.15.2 — 2026-12-25
+
+- **Plugin details now render the packaged README**: removed `meta.detail` from both locale files so DSH falls back to `README.md` instead of rendering the image-only `docs/DETAIL*.md` preview.
+- **Sibling plugin links**: the end of `README.md` / `README.en.md` now links the other DSH plugins by title to their GitHub repositories; `docs/DETAIL*.md` remain supplementary repository docs.
+- **Tests**: 238 total (237 pass, 1 platform-specific skip), including a new manifest regression for README fallback and sibling links.
+
 ## 0.15.1 — 2026-12-25
 
 - **Field hints use label tooltips everywhere**: the `showInSettings` explanation no longer renders as a persistent line under its checkbox; every explained field now uses a focusable ⓘ button after the label and a fixed, viewport-clamped bubble opened on hover/focus, matching “Click target” and “Eligible failure codes”. The checkbox keeps `aria-describedby` pointing at the same hint text.

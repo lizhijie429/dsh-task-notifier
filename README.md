@@ -123,3 +123,9 @@ dsh plugin --profile web add "@lizhijie429/dsh-task-notifier"
 ## License
 
 MIT
+
+## 其他插件
+
+- [临时文件](https://github.com/lizhijie429/dsh-root-temp-guard)
+- [推送隐私检查](https://github.com/lizhijie429/dsh-push-privacy-guard)
+- [运行时门禁](https://github.com/lizhijie429/dsh-plugin-runtime-gate)

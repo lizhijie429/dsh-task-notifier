@@ -1,7 +1,6 @@
 {
   "meta": {
     "title": "DSH 任务通知",
-    "description": "把 DSH 的任务结果（完成 / 失败 / 取消 / 阻塞 / 中断 / 输出上限）、待审批、提问与计划审查变成桌面通知：支持重复提醒与提示音、三平台点击通知打开 dsh://open 回到 DSH（Windows Toast 带 DSH 身份与动作按钮，macOS 点击需安装 terminal-notifier，Linux 使用 notify-send -A 或 gjs 回退），以及网络或模型请求失败后自动发送「继续」。设置页可从「插件」页的插件行打开；`showInSettings` 默认开启，因此 DSH 设置弹窗也会显示「DSH 任务通知」入口，可在设置页随时关闭。保存后即时生效、无需重挂载。隐私模式让锁屏通知不含敏感详情，但调试日志仍保留完整正文，分享前请脱敏。关闭插件后不再有通知与自动继续。要求 DSH ^0.3.0-rc.4、Node.js >=24.9。",
-    "detail": "docs/DETAIL.zh.md"
+    "description": "把 DSH 的任务结果（完成 / 失败 / 取消 / 阻塞 / 中断 / 输出上限）、待审批、提问与计划审查变成桌面通知：支持重复提醒与提示音、三平台点击通知打开 dsh://open 回到 DSH（Windows Toast 带 DSH 身份与动作按钮，macOS 点击需安装 terminal-notifier，Linux 使用 notify-send -A 或 gjs 回退），以及网络或模型请求失败后自动发送「继续」。设置页可从「插件」页的插件行打开；`showInSettings` 默认开启，因此 DSH 设置弹窗也会显示「DSH 任务通知」入口，可在设置页随时关闭。保存后即时生效、无需重挂载。隐私模式让锁屏通知不含敏感详情，但调试日志仍保留完整正文，分享前请脱敏。关闭插件后不再有通知与自动继续。要求 DSH ^0.3.0-rc.4、Node.js >=24.9。"
   }
 }
